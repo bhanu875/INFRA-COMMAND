@@ -1,0 +1,117 @@
+{% extends 'builder/base_builder.html' %}
+
+{% block title %}EOD Daily Progress Reports Ledger · {{ contractor.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                <i data-lucide="clipboard-list" class="w-5 h-5 text-slate-700"></i>
+                <span>End-of-Day Daily Progress Reports (DPR) Ledger</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Permanent chronological record of all site workforce, machinery logs, and operational narratives filed by {{ contractor.name }}.
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="{% url 'builder:dpr_create' %}"
+               class="px-3.5 py-2 rounded-lg text-xs font-bold text-slate-950 bg-amber-500 hover:bg-amber-600 transition shadow-sm flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>File New EOD Log</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <form method="GET" class="flex flex-wrap items-center gap-3">
+            <span class="text-xs font-bold text-slate-700">Filter by Project:</span>
+            <select name="project" onchange="this.form.submit()"
+                    class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900">
+                <option value="">All Company Works ({{ my_projects.count }})</option>
+                {% for p in my_projects %}
+                <option value="{{ p.id }}" {% if selected_project and selected_project.id == p.id %}selected{% endif %}>
+                    {{ p.project_code }} - {{ p.title }}
+                </option>
+                {% endfor %}
+            </select>
+            {% if selected_project %}
+            <a href="{% url 'builder:dpr_list' %}" class="text-xs text-slate-500 hover:text-slate-900 font-medium">Clear Filter</a>
+            {% endif %}
+        </form>
+
+        <div class="text-xs text-slate-500">
+            Total Filed Reports: <strong>{{ dprs.count }}</strong>
+        </div>
+    </div>
+
+    <!-- Reports Table Card -->
+    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
+                        <th class="py-3 px-4">Date</th>
+                        <th class="py-3 px-4">Project</th>
+                        <th class="py-3 px-4">Milestone Stage</th>
+                        <th class="py-3 px-4">Labor Deployed</th>
+                        <th class="py-3 px-4">Advance</th>
+                        <th class="py-3 px-4">Work Summary Narrative</th>
+                        <th class="py-3 px-4">Engineer Status</th>
+                        <th class="py-3 px-4 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for d in dprs %}
+                    <tr class="hover:bg-slate-50/60 transition">
+                        <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                            {{ d.report_date|date:"M d, Y" }}
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-800">
+                                {{ d.project.project_code }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-slate-600 max-w-[150px] truncate">
+                            {{ d.milestone_stage.title|default:"General Site Preparation" }}
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap text-slate-700">
+                            <strong>{{ d.total_manpower }}</strong> workers
+                            <span class="text-[10px] text-slate-400">({{ d.skilled_workers }} sk / {{ d.unskilled_workers }} unsk)</span>
+                        </td>
+                        <td class="py-3 px-4 font-bold text-emerald-700 whitespace-nowrap">
+                            +{{ d.progress_increment_pct }}%
+                        </td>
+                        <td class="py-3 px-4 text-slate-600 max-w-xs truncate">
+                            {{ d.work_summary }}
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold {% if d.verification_status == 'Verified by Engineer' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% elif d.verification_status == 'Flagged Discrepancy' %}bg-rose-50 text-rose-800 border border-rose-200{% else %}bg-slate-100 text-slate-700 border border-slate-200{% endif %}">
+                                {{ d.verification_status }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <a href="{% url 'builder:dpr_detail' d.id %}"
+                               class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[11px] transition">
+                                Inspect &rarr;
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-12 text-slate-400 italic text-xs">
+                            No Daily Progress Reports found. Click "File New EOD Log" to submit your daily work summary.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

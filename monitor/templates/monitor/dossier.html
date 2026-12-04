@@ -1,0 +1,1576 @@
+{% extends 'monitor/base.html' %}
+
+{% block title %}[{{ project.project_code }}] {{ project.title }} · Master Dossier{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- Breadcrumb & Actions Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-2 text-xs text-slate-500">
+            <a href="{% url 'monitor:explorer' %}" class="hover:text-slate-800 transition flex items-center gap-1">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Explorer
+            </a>
+            <span>/</span>
+            <span class="font-mono text-slate-700 font-semibold">{{ project.project_code }}</span>
+            <span>/</span>
+            <span class="text-slate-900 font-medium truncate max-w-md">{{ project.title }}</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="{% url 'monitor:simulator' %}?project_id={{ project.id }}"
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg shadow-sm transition">
+                <i data-lucide="sliders" class="w-3.5 h-3.5 text-slate-600"></i>
+                <span>Simulate Shocks</span>
+            </a>
+            <a href="{% url 'monitor:manage_entry' %}?tab=inspection&project={{ project.id }}"
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Log Site Inspection</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 1. Top Master Dossier Card -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
+        <!-- Header row -->
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4 border-b border-slate-100 pb-5">
+            <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 font-mono text-xs font-bold bg-slate-100 text-slate-800 rounded border border-slate-200">
+                        {{ project.project_code }}
+                    </span>
+                    <span class="px-2.5 py-0.5 text-xs font-medium bg-slate-50 text-slate-600 rounded border border-slate-200">
+                        {{ project.area_zone }}
+                    </span>
+                    <span class="px-2.5 py-0.5 text-xs font-medium bg-slate-50 text-slate-600 rounded border border-slate-200">
+                        {{ project.sector }}
+                    </span>
+                    <span id="project-status-badge">
+                        {% if project.status == 'On Track' %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> On Track
+                        </span>
+                        {% elif project.status == 'Delayed' %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Delayed
+                        </span>
+                        {% elif project.status == 'Blocked' %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Blocked
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Completed
+                        </span>
+                        {% endif %}
+                    </span>
+                </div>
+                <h1 class="text-xl font-bold text-slate-900 tracking-tight">{{ project.title }}</h1>
+                <p class="text-xs text-slate-500 flex items-center gap-2">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>{{ project.location_landmark }}</span>
+                </p>
+            </div>
+
+            <!-- Schedule & Delay Quick Widget -->
+            <div class="flex items-center gap-4 bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 text-xs flex-shrink-0">
+                <div>
+                    <div class="text-[10px] uppercase font-semibold text-slate-400">Target Deadline</div>
+                    <div class="font-semibold text-slate-900">{{ project.target_deadline|date:"M d, Y" }}</div>
+                    <div class="text-[10px] text-slate-500">Started {{ project.start_date|date:"M Y" }}</div>
+                </div>
+                <div class="h-8 w-px bg-slate-200"></div>
+                <div>
+                    <div class="text-[10px] uppercase font-semibold text-slate-400">Schedule Status</div>
+                    {% if project.delay_days > 0 and project.status != 'Completed' %}
+                    <div class="font-bold text-amber-700 flex items-center gap-1">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-600"></i>
+                        {{ project.delay_days }} Days Slip
+                    </div>
+                    <div class="text-[10px] text-amber-800 font-medium">₹{{ project.total_penalty_lakhs }}L Liquidated Damages</div>
+                    {% else %}
+                    <div class="font-semibold text-emerald-700 flex items-center gap-1">
+                        <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i> Nominal Cadence
+                    </div>
+                    <div class="text-[10px] text-slate-500">Zero penalty incurred</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Blocker Alert & Quick Resolution Banner (if any) -->
+        {% if project.active_blocker %}
+        <div id="master-blocker-alert" class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div class="flex items-start gap-2.5">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5"></i>
+                <div>
+                    <span class="font-bold text-rose-900 uppercase tracking-wide text-[11px]">Active Stoppage Blocker:</span>
+                    <p class="text-rose-800 mt-0.5 leading-relaxed" id="master-blocker-text">{{ project.active_blocker }}</p>
+                </div>
+            </div>
+            <button type="button"
+                    onclick="openBlockerResolverModal()"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-rose-300 text-rose-700 hover:bg-rose-100 shadow-sm transition flex-shrink-0">
+                <i data-lucide="check-circle" class="w-3.5 h-3.5 text-rose-600"></i>
+                <span>Resolve Blocker Now</span>
+            </button>
+        </div>
+        {% endif %}
+
+        <!-- Metadata Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+            <div class="bg-slate-50/60 p-3 rounded-lg border border-slate-100">
+                <div class="text-[10px] font-semibold text-slate-400 uppercase">Assigned Contractor</div>
+                <div class="font-semibold text-slate-900 mt-0.5 truncate">{{ project.contractor.name }}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Rating: ★ {{ project.contractor.quality_rating }} ({{ project.contractor.reliability_score }}% Rel.)</div>
+            </div>
+
+            <div class="bg-slate-50/60 p-3 rounded-lg border border-slate-100">
+                <div class="text-[10px] font-semibold text-slate-400 uppercase">Chief Supervising Engineer</div>
+                <div class="font-semibold text-slate-900 mt-0.5">{{ project.chief_engineer }}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Public Works Division</div>
+            </div>
+
+            <div class="bg-slate-50/60 p-3 rounded-lg border border-slate-100">
+                <div class="text-[10px] font-semibold text-slate-400 uppercase">Sanctioned Outlay</div>
+                <div class="font-semibold text-slate-900 mt-0.5">₹{{ project.sanctioned_budget_cr }} Cr</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Released: ₹{{ project.released_funds_cr }} Cr</div>
+            </div>
+
+            <div class="bg-slate-50/60 p-3 rounded-lg border border-slate-100">
+                <div class="text-[10px] font-semibold text-slate-400 uppercase">Daily Penalty Rate</div>
+                <div class="font-semibold text-slate-900 mt-0.5">₹{{ project.daily_penalty_rate_lakhs }} Lakh / day</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Statutory penalty bracket</div>
+            </div>
+        </div>
+
+        <!-- Dual "Financial Spent % vs. Physical Work % Audit Bar" -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                        Comparative Financial vs. Physical Progress Audit
+                    </h3>
+                    <p class="text-[11px] text-slate-500">
+                        Government statutory monitoring comparing capital funds spent against physical engineering milestone completion.
+                    </p>
+                </div>
+
+                <!-- Discrepancy indicator badge -->
+                <div id="fund-mismatch-status-badge">
+                    {% if project.has_fund_mismatch %}
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
+                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i>
+                        <span>Discrepancy: +{{ project.fund_gap_pct }}% Advance Lead</span>
+                    </span>
+                    {% else %}
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>Aligned within nominal tolerance (Gap: {{ project.fund_gap_pct }}%)</span>
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <!-- Bar 1: Financial Utilization -->
+                <div>
+                    <div class="flex items-center justify-between text-xs mb-1 font-medium">
+                        <span class="text-slate-700 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-sm bg-slate-800 inline-block"></span>
+                            Financial Spend Progress: <strong>{{ project.financial_progress_pct }}%</strong>
+                        </span>
+                        <span class="text-slate-500">
+                            ₹{{ project.spent_funds_cr }} Cr spent / ₹{{ project.sanctioned_budget_cr }} Cr sanctioned
+                        </span>
+                    </div>
+                    <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                        <div class="bg-slate-800 h-2.5 rounded-full transition-all duration-300"
+                             style="width: {% if project.financial_progress_pct > 100 %}100{% else %}{{ project.financial_progress_pct }}{% endif %}%"></div>
+                    </div>
+                </div>
+
+                <!-- Bar 2: Physical Work Completion -->
+                <div>
+                    <div class="flex items-center justify-between text-xs mb-1 font-medium">
+                        <span class="text-slate-700 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block"></span>
+                            Physical Milestone Completion: <strong id="master-physical-pct">{{ project.physical_progress_pct }}%</strong>
+                        </span>
+                        <span class="text-slate-500" id="master-physical-label">
+                            Calculated across 5 milestone stages
+                        </span>
+                    </div>
+                    <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                        <div id="master-physical-bar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-300"
+                             style="width: {{ project.physical_progress_pct }}%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Explanatory note if mismatch >= 20% -->
+            <div id="mismatch-warning-box" class="{% if not project.has_fund_mismatch %}hidden{% endif %} p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5"></i>
+                <div class="leading-relaxed">
+                    <strong>Statutory Fiscal Alert (&ge;20% Discrepancy):</strong> Capital disbursements to the contractor exceed verified physical completion by <span id="mismatch-gap-text">{{ project.fund_gap_pct }}%</span>. A field verification audit is required before approving subsequent fund releases.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Interactive 5-Stage Horizontal Milestone Node Pipeline -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 tracking-tight">Milestone Execution Pipeline</h2>
+                <p class="text-xs text-slate-500">
+                    Click any stage node below to inspect granular subtasks, toggle completion live, or manage stage blockers.
+                </p>
+            </div>
+            <div class="text-xs text-slate-600 font-medium flex items-center gap-3">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> 100% Completed</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span> In Progress</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Blocked</span>
+            </div>
+        </div>
+
+        <!-- Pipeline Nodes Component -->
+        <div class="py-4 relative">
+            <!-- Connecting Line -->
+            <div class="absolute top-1/2 left-8 right-8 h-1 bg-slate-200 -translate-y-6 z-0"></div>
+
+            <div class="relative z-10 grid grid-cols-5 gap-2 text-center">
+                {% for stage in milestones %}
+                <button type="button"
+                        onclick="openStageDrawer({{ stage.id }})"
+                        id="pipeline-node-{{ stage.id }}"
+                        class="flex flex-col items-center group focus:outline-none transition">
+
+                    <!-- Node Circle -->
+                    <div id="node-circle-{{ stage.id }}"
+                         class="w-12 h-12 rounded-full border-2 bg-white flex items-center justify-center font-bold text-xs shadow-sm transition transform group-hover:scale-105 {% if stage.is_blocked %}border-rose-500 text-rose-700 bg-rose-50{% elif stage.progress_pct == 100 %}border-emerald-600 text-emerald-700 bg-emerald-50{% elif stage.progress_pct > 0 %}border-blue-500 text-blue-700 bg-blue-50{% else %}border-slate-300 text-slate-500 bg-white{% endif %}">
+                        {% if stage.is_blocked %}
+                        <i data-lucide="ban" class="w-5 h-5 text-rose-600"></i>
+                        {% elif stage.progress_pct == 100 %}
+                        <i data-lucide="check" class="w-5 h-5 text-emerald-600"></i>
+                        {% else %}
+                        <span>{{ stage.stage_order }}</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Stage Progress Pill -->
+                    <div class="mt-2">
+                        <span id="node-progress-{{ stage.id }}"
+                              class="px-2 py-0.5 text-[10px] font-bold rounded-full {% if stage.is_blocked %}bg-rose-100 text-rose-800{% elif stage.progress_pct == 100 %}bg-emerald-100 text-emerald-800{% elif stage.progress_pct > 0 %}bg-blue-100 text-blue-800{% else %}bg-slate-100 text-slate-600{% endif %}">
+                            {{ stage.progress_pct|floatformat:0 }}%
+                        </span>
+                    </div>
+
+                    <!-- Stage Title -->
+                    <div class="mt-1 px-1 text-[11px] font-semibold text-slate-800 line-clamp-2 group-hover:text-blue-600 leading-tight">
+                        {{ stage.title }}
+                    </div>
+
+                    <div class="text-[10px] text-slate-400 mt-0.5 flex items-center gap-0.5">
+                        <span>Inspect Tasks</span>
+                        <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                    </div>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 2.5 Planned Field Audits & Advance Inspection Orders Section -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                    <i data-lucide="calendar-check" class="w-4 h-4 text-blue-600"></i>
+                    <span>Planned Site Audits & Notice Orders</span>
+                </h2>
+                <p class="text-xs text-slate-500">
+                    Official inspection schedules, advance notices dispatched to contractor, and statutory attendance orders.
+                </p>
+            </div>
+            <a href="{% url 'monitor:manage_entry' %}"
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition shadow-sm">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                <span>Plan New Field Audit</span>
+            </a>
+        </div>
+
+        {% if planned_audits %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for audit in planned_audits %}
+            <div id="audit-card-{{ audit.id }}" class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-800">
+                            {{ audit.notice_code }}
+                        </span>
+                        <h4 class="text-xs font-bold text-slate-900 mt-1.5">{{ audit.audit_type }}</h4>
+                    </div>
+                    <span id="audit-status-badge-{{ audit.id }}"
+                          class="px-2 py-0.5 text-[10px] font-bold rounded-full border {% if audit.status == 'Notice Dispatched' %}bg-blue-50 text-blue-700 border-blue-200{% elif audit.status == 'Completed' %}bg-emerald-50 text-emerald-700 border-emerald-200{% else %}bg-amber-50 text-amber-700 border-amber-200{% endif %}">
+                        {{ audit.status }}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-600 bg-white p-2.5 rounded-lg border border-slate-100">
+                    <div>
+                        <span class="text-slate-400 block text-[10px] uppercase font-semibold">Scheduled On</span>
+                        <span class="font-bold text-slate-900">{{ audit.scheduled_date|date:"M d, Y" }} at {{ audit.scheduled_time|time:"h:i A" }}</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[10px] uppercase font-semibold">Lead Auditor</span>
+                        <span class="font-bold text-slate-900 truncate block">{{ audit.lead_auditor }}</span>
+                    </div>
+                    <div class="col-span-2 pt-1 border-t border-slate-100">
+                        <span class="text-slate-400 block text-[10px] uppercase font-semibold">Required Attendance</span>
+                        <span class="text-slate-700 truncate block">{{ audit.mandatory_attendees }}</span>
+                    </div>
+                </div>
+
+                <!-- Action buttons -->
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button type="button"
+                            onclick="openAuditNoticeModal({{ audit.id }})"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg shadow-sm transition">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-500"></i>
+                        <span>View & Print Order</span>
+                    </button>
+
+                    <div id="audit-actions-{{ audit.id }}">
+                        {% if audit.status == 'Scheduled' %}
+                        <button type="button"
+                                onclick="dispatchAuditNotice({{ audit.id }})"
+                                id="dispatch-btn-{{ audit.id }}"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg shadow-sm transition">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                            <span>Dispatch Notice</span>
+                        </button>
+                        {% else %}
+                        <span class="text-[10px] text-slate-500 font-medium flex items-center gap-1">
+                            <i data-lucide="check-circle" class="w-3 h-3 text-blue-600"></i>
+                            <span>Dispatched ({{ audit.dispatched_at|date:"M d" }})</span>
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            <i data-lucide="calendar" class="w-6 h-6 text-slate-400 mx-auto mb-1.5"></i>
+            <p class="text-xs font-semibold text-slate-700">No upcoming field audits scheduled for this project.</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Issue an advance statutory inspection notice to summon contractor representatives on site.</p>
+            <div class="mt-3">
+                <a href="{% url 'monitor:manage_entry' %}?tab=audit&project={{ project.id }}"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-50 rounded-lg shadow-sm transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Schedule Audit Notice
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 2.75 Contractor End-of-Day (EOD) Daily Progress Feed -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                    <i data-lucide="hard-hat" class="w-4 h-4 text-amber-500"></i>
+                    <span>Contractor End-of-Day (EOD) Daily Progress Feed ({{ builder_dprs.count }})</span>
+                </h2>
+                <p class="text-xs text-slate-500">
+                    Self-reported daily workforce, machinery, and progress narratives submitted by <strong>{{ project.contractor.name }}</strong>.
+                </p>
+            </div>
+            <a href="{% url 'builder:dpr_create' %}?project={{ project.id }}"
+               class="text-xs font-semibold text-amber-700 hover:text-amber-800 inline-flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>File EOD Log in Builder Portal</span>
+            </a>
+        </div>
+
+        {% if builder_dprs %}
+        <!-- Dynamic EOD Work Velocity & Verified Advance Chart Card -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs border-b border-slate-200/80 pb-2">
+                <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                    <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Verified EOD Work Velocity & Progress Trajectory</span>
+                </span>
+                <span class="text-[11px] text-slate-500 font-medium">Dynamic physical progress & site manpower curve</span>
+            </div>
+            <div class="h-48 relative w-full">
+                <canvas id="dprVelocityChart"></canvas>
+            </div>
+        </div>
+
+        <div class="space-y-3 pt-1">
+            {% for d in builder_dprs %}
+            <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-4 text-xs space-y-2.5" id="dpr-card-{{ d.id }}">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900">{{ d.report_date|date:"F d, Y" }}</span>
+                        <span class="text-slate-400">·</span>
+                        <span class="font-semibold text-slate-700">{{ d.milestone_stage.title|default:"Site Preparation" }}</span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span id="dpr-status-badge-{{ d.id }}"
+                              class="px-2 py-0.5 rounded text-[10px] font-semibold {% if d.verification_status == 'Verified by Engineer' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% elif d.verification_status == 'Flagged Discrepancy' %}bg-rose-50 text-rose-800 border border-rose-200{% else %}bg-slate-200 text-slate-700{% endif %}">
+                            {{ d.verification_status }}
+                        </span>
+                        {% if d.progress_increment_pct > 0 %}
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            +{{ d.progress_increment_pct }}% Advance
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <p class="text-slate-800 bg-white p-3 rounded-lg border border-slate-100 leading-relaxed">
+                    {{ d.work_summary }}
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-600 bg-white p-2.5 rounded-lg border border-slate-100">
+                    <div>
+                        <span class="text-slate-400 block text-[10px] uppercase font-semibold">Active Workforce</span>
+                        <span><strong>{{ d.total_manpower }}</strong> total ({{ d.skilled_workers }} skilled · {{ d.unskilled_workers }} helpers)</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[10px] uppercase font-semibold">Machinery Deployed</span>
+                        <span class="truncate block">{{ d.machinery_deployed|default:"Standard Tools" }}</span>
+                    </div>
+                    {% if d.roadblocks_encountered %}
+                    <div class="col-span-2 pt-1 border-t border-slate-100 text-amber-800">
+                        <span class="text-slate-400 block text-[10px] uppercase font-semibold">Reported Roadblock / Impediment</span>
+                        <span>⚠ {{ d.roadblocks_encountered }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Engineer Action Bar -->
+                <div class="flex items-center justify-between pt-1 border-t border-slate-200/60 text-[11px]">
+                    <span class="text-slate-400">Filed by: {{ d.submitted_by.username|default:"Contractor Representative" }}</span>
+
+                    <div class="flex items-center gap-2">
+                        {% if d.site_photo %}
+                        <a href="{{ d.site_photo.url }}" target="_blank" class="text-blue-600 hover:underline inline-flex items-center gap-1 mr-2">
+                            <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                            <span>View Site Photo</span>
+                        </a>
+                        {% endif %}
+
+                        <button type="button"
+                                onclick="verifyDPR({{ d.id }}, 'verify')"
+                                class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition">
+                            ✓ Verify Log
+                        </button>
+                        <button type="button"
+                                onclick="verifyDPR({{ d.id }}, 'dispute')"
+                                class="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-semibold transition">
+                            ✕ Flag Discrepancy
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs">
+            <i data-lucide="clipboard-list" class="w-6 h-6 text-slate-400 mx-auto mb-1.5"></i>
+            <p class="font-semibold text-slate-700">No builder EOD reports submitted yet for this project.</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">The contractor can log daily operational reports through the Builder Workspace.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 3. Bottom Section: Chronological Site Inspection & Citizen Verification Timeline -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Official Site Inspections -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                        <i data-lucide="clipboard-check" class="w-4 h-4 text-slate-700"></i>
+                        <span>Site Inspection History</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">Official engineering audits logged by jurisdiction inspection officers.</p>
+                </div>
+                <a href="{% url 'monitor:manage_entry' %}?tab=inspection&project={{ project.id }}"
+                   class="text-xs font-semibold text-slate-700 hover:text-slate-950 inline-flex items-center gap-1">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                    <span>Log Inspection</span>
+                </a>
+            </div>
+
+            {% if inspections %}
+            <div class="space-y-4 pt-2">
+                {% for audit in inspections %}
+                <div class="relative pl-6 pb-4 border-l-2 border-slate-200 last:border-l-0 last:pb-0">
+                    <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-white border-2 border-slate-700"></div>
+
+                    <div class="bg-slate-50/80 border border-slate-200 rounded-lg p-4 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-900">{{ audit.inspector_name }}</span>
+                                <span class="text-slate-400">·</span>
+                                <span class="text-slate-500">{{ audit.inspection_date|date:"F d, Y" }}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-200 text-slate-800">
+                                    Verified Physical Work: {{ audit.physical_pct_recorded }}%
+                                </span>
+                                <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-white text-slate-700 border border-slate-200">
+                                    {{ audit.site_condition_tag }}
+                                </span>
+                            </div>
+                        </div>
+
+                        {% if audit.remarks %}
+                        <p class="text-xs text-slate-600 leading-relaxed bg-white p-2.5 rounded border border-slate-100">
+                            "{{ audit.remarks }}"
+                        </p>
+                        {% endif %}
+
+                        {% if audit.photo %}
+                        <div class="mt-2">
+                            <a href="{{ audit.photo.url }}" target="_blank" class="inline-flex items-center gap-1.5 text-xs text-blue-600 hover:underline">
+                                <i data-lucide="image" class="w-3.5 h-3.5"></i> View Inspection Photo
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-8 text-center bg-slate-50 rounded-lg border border-dashed border-slate-200">
+                <i data-lucide="clipboard-list" class="w-8 h-8 text-slate-400 mx-auto mb-2"></i>
+                <p class="text-xs font-semibold text-slate-700">No field inspections recorded yet</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Log the first physical site audit to establish verified progress baselines.</p>
+                <div class="mt-3">
+                    <a href="{% url 'monitor:manage_entry' %}?tab=inspection&project={{ project.id }}"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Log Initial Site Inspection
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Right: Public Citizen Verification Beacon Feed -->
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                        <i data-lucide="radio" class="w-4 h-4 text-blue-600"></i>
+                        <span>Citizen Ground Beacon</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">Public crowdsourced site observations.</p>
+                </div>
+                <a href="/governance/beacon/?project={{ project.project_code }}"
+                   class="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1">
+                    <span>Submit Report</span>
+                    <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                </a>
+            </div>
+
+            {% if citizen_verifications %}
+            <div class="space-y-3 pt-1">
+                {% for cv in citizen_verifications %}
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-900">{{ cv.citizen_name }}</span>
+                        <span class="text-[10px] text-slate-400 font-medium">{{ cv.created_at|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span class="text-slate-500 flex items-center gap-1">
+                            <i data-lucide="map-pin" class="w-3 h-3 text-slate-400"></i> {{ cv.locality }}
+                        </span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold {% if cv.observation_status == 'Work Actively Moving' %}bg-emerald-50 text-emerald-700 border border-emerald-200{% elif cv.observation_status == 'Site Idle / No Workers' %}bg-amber-50 text-amber-700 border border-amber-200{% else %}bg-rose-50 text-rose-700 border border-rose-200{% endif %}">
+                            {{ cv.observation_status }}
+                        </span>
+                    </div>
+                    {% if cv.comment %}
+                    <p class="text-slate-600 text-[11px] bg-white p-2 rounded border border-slate-100 mt-1">
+                        "{{ cv.comment }}"
+                    </p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-6 text-center bg-slate-50 rounded-lg border border-dashed border-slate-200">
+                <i data-lucide="radio" class="w-6 h-6 text-slate-400 mx-auto mb-1.5"></i>
+                <p class="text-xs font-semibold text-slate-700">No citizen beacon reports yet</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Locals can verify site activity through the Public Citizen Beacon.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<!-- 4. Slide-Over Drawer for Milestone Stage -->
+<div id="stage-drawer-backdrop"
+     class="fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-50 transition-opacity opacity-0 pointer-events-none duration-300"
+     onclick="closeStageDrawer()"></div>
+
+<aside id="stage-drawer"
+       class="fixed top-0 right-0 bottom-0 w-full max-w-md bg-white border-l border-slate-200 z-50 shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+
+    <!-- Drawer Header -->
+    <div class="p-5 border-b border-slate-200 flex items-start justify-between bg-slate-50/50">
+        <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400" id="drawer-stage-badge">
+                Stage 1 of 5
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mt-0.5 leading-snug" id="drawer-stage-title">
+                Stage Title
+            </h3>
+        </div>
+        <button type="button" onclick="closeStageDrawer()" class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+    </div>
+
+    <!-- Drawer Body -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+        <!-- Stage Progress Metric -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold">
+                <span class="text-slate-700">Stage Progress</span>
+                <span class="text-slate-900 font-bold" id="drawer-stage-pct">0%</span>
+            </div>
+            <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                <div id="drawer-stage-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="text-[11px] text-slate-500">
+                Calculated automatically from completed sub-tasks below.
+            </div>
+        </div>
+
+        <!-- Subtasks Section -->
+        <div class="space-y-3">
+            <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    Granular Sub-Tasks
+                </h4>
+                <span class="text-[11px] text-slate-500" id="drawer-tasks-summary">
+                    0 / 0 Completed
+                </span>
+            </div>
+
+            <div id="drawer-subtasks-list" class="space-y-2">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <!-- Blocker Control Section -->
+        <div class="pt-4 border-t border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                        Stage Blocker Alert
+                    </h4>
+                    <p class="text-[11px] text-slate-500">
+                        Mark stage blocked if work is halted due to statutory/site issues.
+                    </p>
+                </div>
+
+                <!-- Red Blocker Toggle Switch -->
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="drawer-blocker-toggle" class="sr-only peer" onchange="handleBlockerToggleChange()">
+                    <div class="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-600"></div>
+                </label>
+            </div>
+
+            <!-- Blocker Reason Input -->
+            <div id="drawer-blocker-reason-container" class="space-y-2 pt-2">
+                <label for="drawer-blocker-reason" class="block text-[11px] font-semibold text-slate-700">
+                    Reason for Blocker / Stoppage:
+                </label>
+                <textarea id="drawer-blocker-reason" rows="3"
+                          placeholder="e.g. Litigation injunction, pending high-voltage ROW clearance, flood inundation..."
+                          class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-rose-500 focus:border-rose-500 transition"></textarea>
+
+                <button type="button"
+                        onclick="saveBlockerStatus()"
+                        id="save-blocker-btn"
+                        class="w-full py-2 px-3 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition shadow-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+                    <span>Update Blocker Status</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<!-- 5. Official Printable Statutory Audit Notice Order Modal -->
+<div id="audit-notice-modal-backdrop"
+     class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 transition-opacity opacity-0 pointer-events-none duration-200 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full shadow-2xl overflow-hidden my-8 transform scale-95 transition-transform duration-200"
+         id="audit-notice-modal-dialog">
+        <!-- Modal Top Actions Bar (Hidden on Print) -->
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between print:hidden">
+            <div class="flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-blue-600"></i>
+                <span class="text-xs font-bold text-slate-900 uppercase tracking-wider">Statutory Inspection Order</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button"
+                        onclick="window.print()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span>Print Official Order</span>
+                </button>
+                <button type="button"
+                        onclick="closeAuditNoticeModal()"
+                        class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Printable Document Body -->
+        <div id="printable-audit-order" class="p-8 sm:p-10 font-serif text-slate-900 space-y-6 bg-white text-xs leading-relaxed">
+            <!-- Govt Letterhead Header -->
+            <div class="text-center border-b-2 border-slate-900 pb-4 space-y-1">
+                <div class="font-sans font-extrabold text-sm tracking-widest uppercase text-slate-900">
+                    GOVERNMENT OF NATIONAL CAPITAL REGION
+                </div>
+                <div class="font-sans font-bold text-xs uppercase tracking-wider text-slate-700">
+                    DIRECTORATE OF INFRASTRUCTURE VIGILANCE & QUALITY ASSURANCE
+                </div>
+                <div class="text-[10px] font-sans text-slate-500">
+                    Office of the Superintending Engineer · Field Audit & Compliance Wing
+                </div>
+            </div>
+
+            <!-- Reference & Date -->
+            <div class="flex justify-between font-sans text-[11px] pt-1">
+                <div>
+                    <strong>Order Ref:</strong> <span id="audit-modal-ref" class="font-mono">AUD-2026-000</span>
+                </div>
+                <div>
+                    <strong>Date of Dispatch:</strong> <span id="audit-modal-date">{% now "F d, Y" %}</span>
+                </div>
+            </div>
+
+            <!-- Recipient Block -->
+            <div class="font-sans space-y-0.5 bg-slate-50 p-3 rounded border border-slate-200">
+                <div class="text-[10px] font-bold uppercase text-slate-500">To:</div>
+                <div class="font-bold text-slate-900 text-xs" id="audit-modal-contractor">{{ project.contractor.name }}</div>
+                <div class="text-[11px] text-slate-600">Attn: <span id="audit-modal-contact">{{ project.contractor.contact_person }}</span></div>
+                <div class="text-[11px] font-mono text-slate-500">Registration ID: {{ project.contractor.registration_id }}</div>
+            </div>
+
+            <!-- Subject Line -->
+            <div class="font-sans font-bold text-xs border-y border-slate-300 py-2 text-slate-900 uppercase tracking-wide">
+                SUBJECT: STATUTORY NOTICE OF IMPENDING FIELD AUDIT & SITE VERIFICATION ORDER UNDER CLAUSE 9 OF GENERAL CONDITIONS OF CONTRACT
+            </div>
+
+            <!-- Notice Body Paragraphs -->
+            <div class="space-y-3 font-sans text-slate-700 text-xs leading-relaxed">
+                <p>
+                    <strong>1. Order of Inspection:</strong> Take notice that in exercise of statutory powers under Clause 9 of the General Conditions of Contract, an official <strong><span id="audit-modal-type">Statutory Milestone Verification</span></strong> is scheduled at the project site of <strong>"{{ project.title }}"</strong> (Code: <strong>{{ project.project_code }}</strong>, Location: {{ project.location_landmark }}).
+                </p>
+
+                <p>
+                    <strong>2. Schedule & Lead Inspector:</strong> The inspection team will convene on site on <strong><span id="audit-modal-schedule" class="text-slate-900 font-bold">Date</span></strong>, headed by <strong><span id="audit-modal-auditor" class="text-slate-900 font-bold">Lead Auditor</span></strong> (<span id="audit-modal-designation">Designation</span>).
+                </p>
+
+                <p>
+                    <strong>3. Mandatory Attendance Directives:</strong> Full attendance on site is mandatory for: <strong><span id="audit-modal-attendees" class="text-slate-900 font-semibold">Attendees</span></strong>. Failure to attend without prior written sanction shall be deemed willful obstruction under statutory service rules.
+                </p>
+
+                <p>
+                    <strong>4. Compulsory Documents & Test Registers:</strong> The contractor shall keep original verified copies of the following ready for immediate physical examination:
+                    <br>
+                    <span id="audit-modal-docs" class="font-mono text-[11px] bg-slate-100 p-2.5 rounded block mt-1 border border-slate-200">Measurement Book (MB)...</span>
+                </p>
+
+                <p id="audit-modal-special-container">
+                    <strong>5. Special Directives:</strong> <span id="audit-modal-special">None</span>
+                </p>
+            </div>
+
+            <!-- Signatory Block -->
+            <div class="pt-6 flex justify-between items-end font-sans">
+                <div class="text-[10px] text-slate-500">
+                    <div>Copy forwarded for information to:</div>
+                    <div>1. Superintending Engineer (Contracts & Vigilance)</div>
+                    <div>2. Chief Engineer: {{ project.chief_engineer }}</div>
+                    <div>3. Central Vigilance Archive Registry</div>
+                </div>
+
+                <div class="text-right space-y-1">
+                    <div class="font-bold text-slate-900 text-xs">For Government Project Vigilance Authority</div>
+                    <div class="w-32 h-0.5 bg-slate-900 ml-auto my-2"></div>
+                    <div class="font-semibold text-slate-800 text-[11px]" id="audit-modal-sign-designation">Superintending Engineer (Quality & Vigilance)</div>
+                    <div class="text-[10px] text-slate-500">Statutory Field Inspection Wing</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 6. Quick Resolve Blocker Modal -->
+<div id="resolve-blocker-modal-backdrop"
+     class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 transition-opacity opacity-0 pointer-events-none duration-200 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full shadow-2xl p-6 space-y-4 transform scale-95 transition-transform duration-200"
+         id="resolve-blocker-dialog">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                </div>
+                <h3 class="text-sm font-bold text-slate-900">Resolve Active Blocker</h3>
+            </div>
+            <button type="button" onclick="closeBlockerResolverModal()" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <p class="text-xs text-slate-600 leading-relaxed">
+            Unblock this project to restore it from <strong class="text-rose-700">Blocked</strong> back to active execution cadence.
+        </p>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+                Resolution Clearance Note *
+            </label>
+            <textarea id="blocker-resolution-note" rows="3"
+                      placeholder="e.g. Right-of-Way clearance sanctioned by District Court Order #412; contractor resumed earthworks..."
+                      class="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">Statutory/Site clearance resolved by project authority.</textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeBlockerResolverModal()"
+                    class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">
+                Cancel
+            </button>
+            <button type="button" onclick="submitBlockerResolution()" id="submit-resolution-btn"
+                    class="px-4 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                <span>Confirm Unblock & Restore</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Print Stylesheet -->
+<style>
+@media print {
+    body * {
+        visibility: hidden !important;
+    }
+    #printable-audit-order, #printable-audit-order * {
+        visibility: visible !important;
+    }
+    #printable-audit-order {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 20px !important;
+        background: white !important;
+        color: black !important;
+    }
+}
+</style>
+
+<!-- Data payload for JS reactivity -->
+<script id="planned-audits-data" type="application/json">
+[
+    {% for a in planned_audits %}
+    {
+        "id": {{ a.id }},
+        "notice_code": "{{ a.notice_code|escapejs }}",
+        "audit_type": "{{ a.audit_type|escapejs }}",
+        "scheduled_date": "{{ a.scheduled_date|date:'F d, Y'|escapejs }}",
+        "scheduled_time": "{{ a.scheduled_time|time:'h:i A'|escapejs }}",
+        "lead_auditor": "{{ a.lead_auditor|escapejs }}",
+        "auditor_designation": "{{ a.auditor_designation|escapejs }}",
+        "mandatory_attendees": "{{ a.mandatory_attendees|escapejs }}",
+        "required_documents": "{{ a.required_documents|escapejs }}",
+        "special_instructions": "{{ a.special_instructions|escapejs }}",
+        "status": "{{ a.status|escapejs }}",
+        "dispatched_at": "{{ a.dispatched_at|date:'F d, Y h:i A'|default:'Pending Dispatch'|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+
+<!-- Data payload for JS reactivity -->
+<script id="dossier-data" type="application/json">
+[
+    {% for m in milestones %}
+    {
+        "id": {{ m.id }},
+        "order": {{ m.stage_order }},
+        "title": "{{ m.title|escapejs }}",
+        "progress_pct": {{ m.progress_pct }},
+        "is_blocked": {% if m.is_blocked %}true{% else %}false{% endif %},
+        "blocker_reason": "{{ m.blocker_reason|escapejs }}",
+        "subtasks": [
+            {% for st in m.subtasks.all %}
+            {
+                "id": {{ st.id }},
+                "title": "{{ st.title|escapejs }}",
+                "estimated_days": {{ st.estimated_days }},
+                "is_completed": {% if st.is_completed %}true{% else %}false{% endif %}
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ]
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let stagesData = JSON.parse(document.getElementById('dossier-data').textContent);
+    let activeStageId = null;
+
+    // Helper: CSRF token
+    function getCsrfToken() {
+        const name = 'csrftoken';
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Open Drawer
+    function openStageDrawer(stageId) {
+        activeStageId = stageId;
+        const stage = stagesData.find(s => s.id === stageId);
+        if (!stage) return;
+
+        document.getElementById('drawer-stage-badge').innerText = `Stage ${stage.order} of 5`;
+        document.getElementById('drawer-stage-title').innerText = stage.title;
+        document.getElementById('drawer-stage-pct').innerText = `${Math.round(stage.progress_pct)}%`;
+        document.getElementById('drawer-stage-bar').style.width = `${stage.progress_pct}%`;
+
+        // Render subtasks
+        renderSubtasksList(stage);
+
+        // Blocker controls
+        const toggle = document.getElementById('drawer-blocker-toggle');
+        const reason = document.getElementById('drawer-blocker-reason');
+        toggle.checked = stage.is_blocked;
+        reason.value = stage.blocker_reason || '';
+
+        // Show drawer & backdrop
+        const backdrop = document.getElementById('stage-drawer-backdrop');
+        const drawer = document.getElementById('stage-drawer');
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+        backdrop.classList.add('opacity-100');
+        drawer.classList.remove('translate-x-full');
+
+        lucide.createIcons();
+    }
+
+    // Close Drawer
+    function closeStageDrawer() {
+        const backdrop = document.getElementById('stage-drawer-backdrop');
+        const drawer = document.getElementById('stage-drawer');
+        backdrop.classList.remove('opacity-100');
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+        drawer.classList.add('translate-x-full');
+        activeStageId = null;
+    }
+
+    // Render Subtasks inside drawer
+    function renderSubtasksList(stage) {
+        const listContainer = document.getElementById('drawer-subtasks-list');
+        const summary = document.getElementById('drawer-tasks-summary');
+        const completedCount = stage.subtasks.filter(t => t.is_completed).length;
+
+        summary.innerText = `${completedCount} / ${stage.subtasks.length} Completed`;
+
+        listContainer.innerHTML = '';
+        if (stage.subtasks.length === 0) {
+            listContainer.innerHTML = '<div class="text-xs text-slate-400 italic">No sub-tasks defined for this stage.</div>';
+            return;
+        }
+
+        stage.subtasks.forEach(task => {
+            const item = document.createElement('label');
+            item.className = `flex items-start gap-3 p-3 rounded-lg border transition cursor-pointer select-none ${
+                task.is_completed ? 'bg-slate-50/70 border-slate-200 text-slate-500' : 'bg-white border-slate-200 text-slate-900 hover:bg-slate-50'
+            }`;
+
+            item.innerHTML = `
+                <input type="checkbox"
+                       class="mt-0.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900 w-4 h-4 cursor-pointer"
+                       ${task.is_completed ? 'checked' : ''}
+                       onchange="toggleSubtask(${task.id})">
+                <div class="flex-1 min-w-0">
+                    <div class="text-xs font-medium leading-tight ${task.is_completed ? 'line-through text-slate-500' : 'text-slate-900'}">
+                        ${task.title}
+                    </div>
+                    <div class="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
+                        <i data-lucide="clock" class="w-3 h-3"></i>
+                        <span>${task.estimated_days} days estimated</span>
+                    </div>
+                </div>
+            `;
+            listContainer.appendChild(item);
+        });
+
+        lucide.createIcons();
+    }
+
+    // Toggle Subtask via API
+    async function toggleSubtask(taskId) {
+        try {
+            const response = await fetch(`/api/subtask/${taskId}/toggle/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                }
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                // Update local stage subtask data
+                const stage = stagesData.find(s => s.id === data.stage_id);
+                if (stage) {
+                    const task = stage.subtasks.find(t => t.id === data.task_id);
+                    if (task) {
+                        task.is_completed = data.is_completed;
+                    }
+                    stage.progress_pct = data.stage_progress_pct;
+
+                    // Update drawer
+                    document.getElementById('drawer-stage-pct').innerText = `${Math.round(stage.progress_pct)}%`;
+                    document.getElementById('drawer-stage-bar').style.width = `${stage.progress_pct}%`;
+                    renderSubtasksList(stage);
+
+                    // Update pipeline node on main page
+                    updatePipelineNode(stage);
+                }
+
+                // Update Master Project progress bar & audit bar
+                document.getElementById('master-physical-pct').innerText = `${data.project_progress_pct}%`;
+                document.getElementById('master-physical-bar').style.width = `${data.project_progress_pct}%`;
+
+                // Update fund mismatch banner if changed
+                const mismatchBox = document.getElementById('mismatch-warning-box');
+                const mismatchBadge = document.getElementById('fund-mismatch-status-badge');
+                if (data.has_fund_mismatch) {
+                    mismatchBox.classList.remove('hidden');
+                    document.getElementById('mismatch-gap-text').innerText = `${data.fund_gap_pct}%`;
+                    mismatchBadge.innerHTML = `
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
+                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i>
+                            <span>Discrepancy: +${data.fund_gap_pct}% Advance Lead</span>
+                        </span>
+                    `;
+                } else {
+                    mismatchBox.classList.add('hidden');
+                    mismatchBadge.innerHTML = `
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>Aligned within nominal tolerance (Gap: ${data.fund_gap_pct}%)</span>
+                        </span>
+                    `;
+                }
+
+                // Update project status badge if changed
+                updateStatusBadge(data.project_status);
+
+                // Update top global header ribbon
+                const headerProgress = document.getElementById('header-avg-progress');
+                if (headerProgress) {
+                    headerProgress.innerText = `${data.project_progress_pct}%`;
+                }
+
+                lucide.createIcons();
+            }
+        } catch (err) {
+            console.error('Error toggling subtask:', err);
+        }
+    }
+
+    // Blocker toggle UI reaction
+    function handleBlockerToggleChange() {
+        const toggle = document.getElementById('drawer-blocker-toggle');
+        const reasonInput = document.getElementById('drawer-blocker-reason');
+        if (toggle.checked && !reasonInput.value.trim()) {
+            reasonInput.focus();
+        }
+    }
+
+    // Save Blocker Status via API
+    async function saveBlockerStatus() {
+        if (!activeStageId) return;
+
+        const toggle = document.getElementById('drawer-blocker-toggle');
+        const reason = document.getElementById('drawer-blocker-reason').value;
+        const btn = document.getElementById('save-blocker-btn');
+
+        btn.disabled = true;
+        btn.innerText = 'Saving...';
+
+        try {
+            const response = await fetch(`/api/milestone/${activeStageId}/blocker/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    is_blocked: toggle.checked,
+                    blocker_reason: reason,
+                })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                const stage = stagesData.find(s => s.id === activeStageId);
+                if (stage) {
+                    stage.is_blocked = data.is_blocked;
+                    stage.blocker_reason = data.blocker_reason;
+                    updatePipelineNode(stage);
+                }
+
+                updateStatusBadge(data.project_status);
+                btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> Saved Successfully`;
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> <span>Update Blocker Status</span>`;
+                    lucide.createIcons();
+                }, 1200);
+            }
+        } catch (err) {
+            console.error('Error saving blocker:', err);
+            btn.disabled = false;
+            btn.innerText = 'Error Saving';
+        }
+    }
+
+    // Helper: update single pipeline node styling
+    function updatePipelineNode(stage) {
+        const circle = document.getElementById(`node-circle-${stage.id}`);
+        const pill = document.getElementById(`node-progress-${stage.id}`);
+        if (!circle || !pill) return;
+
+        // Reset classes
+        circle.className = 'w-12 h-12 rounded-full border-2 bg-white flex items-center justify-center font-bold text-xs shadow-sm transition transform group-hover:scale-105';
+        pill.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full';
+
+        if (stage.is_blocked) {
+            circle.classList.add('border-rose-500', 'text-rose-700', 'bg-rose-50');
+            circle.innerHTML = '<i data-lucide="ban" class="w-5 h-5 text-rose-600"></i>';
+            pill.classList.add('bg-rose-100', 'text-rose-800');
+            pill.innerText = 'BLOCKED';
+        } else if (stage.progress_pct === 100) {
+            circle.classList.add('border-emerald-600', 'text-emerald-700', 'bg-emerald-50');
+            circle.innerHTML = '<i data-lucide="check" class="w-5 h-5 text-emerald-600"></i>';
+            pill.classList.add('bg-emerald-100', 'text-emerald-800');
+            pill.innerText = '100%';
+        } else if (stage.progress_pct > 0) {
+            circle.classList.add('border-blue-500', 'text-blue-700', 'bg-blue-50');
+            circle.innerHTML = `<span>${stage.order}</span>`;
+            pill.classList.add('bg-blue-100', 'text-blue-800');
+            pill.innerText = `${Math.round(stage.progress_pct)}%`;
+        } else {
+            circle.classList.add('border-slate-300', 'text-slate-500', 'bg-white');
+            circle.innerHTML = `<span>${stage.order}</span>`;
+            pill.classList.add('bg-slate-100', 'text-slate-600');
+            pill.innerText = '0%';
+        }
+
+        lucide.createIcons();
+    }
+
+    // Helper: update status badge on master dossier
+    function updateStatusBadge(status) {
+        const badge = document.getElementById('project-status-badge');
+        if (!badge) return;
+
+        if (status === 'On Track') {
+            badge.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> On Track</span>`;
+        } else if (status === 'Delayed') {
+            badge.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Delayed</span>`;
+        } else if (status === 'Blocked') {
+            badge.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Blocked</span>`;
+        } else {
+            badge.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Completed</span>`;
+        }
+    }
+
+    // Audit Notices Data & Modals
+    let plannedAuditsData = [];
+    try {
+        plannedAuditsData = JSON.parse(document.getElementById('planned-audits-data').textContent);
+    } catch (e) {
+        plannedAuditsData = [];
+    }
+
+    function openAuditNoticeModal(auditId) {
+        const audit = plannedAuditsData.find(a => a.id === auditId);
+        if (!audit) return;
+
+        document.getElementById('audit-modal-ref').innerText = audit.notice_code;
+        document.getElementById('audit-modal-date').innerText = audit.dispatched_at !== 'Pending Dispatch' ? audit.dispatched_at : audit.scheduled_date;
+        document.getElementById('audit-modal-type').innerText = audit.audit_type;
+        document.getElementById('audit-modal-schedule').innerText = `${audit.scheduled_date} at ${audit.scheduled_time}`;
+        document.getElementById('audit-modal-auditor').innerText = audit.lead_auditor;
+        document.getElementById('audit-modal-designation').innerText = audit.auditor_designation;
+        document.getElementById('audit-modal-attendees').innerText = audit.mandatory_attendees;
+        document.getElementById('audit-modal-docs').innerText = audit.required_documents;
+        document.getElementById('audit-modal-sign-designation').innerText = audit.auditor_designation;
+
+        const specialContainer = document.getElementById('audit-modal-special-container');
+        const specialText = document.getElementById('audit-modal-special');
+        if (audit.special_instructions) {
+            specialContainer.classList.remove('hidden');
+            specialText.innerText = audit.special_instructions;
+        } else {
+            specialContainer.classList.add('hidden');
+        }
+
+        const backdrop = document.getElementById('audit-notice-modal-backdrop');
+        const dialog = document.getElementById('audit-notice-modal-dialog');
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+        backdrop.classList.add('opacity-100');
+        dialog.classList.remove('scale-95');
+        dialog.classList.add('scale-100');
+        lucide.createIcons();
+    }
+
+    function closeAuditNoticeModal() {
+        const backdrop = document.getElementById('audit-notice-modal-backdrop');
+        const dialog = document.getElementById('audit-notice-modal-dialog');
+        backdrop.classList.remove('opacity-100');
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+        dialog.classList.remove('scale-100');
+        dialog.classList.add('scale-95');
+    }
+
+    async function dispatchAuditNotice(auditId) {
+        const btn = document.getElementById(`dispatch-btn-${auditId}`);
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Dispatching...`;
+            lucide.createIcons();
+        }
+
+        try {
+            const response = await fetch(`/api/audit/${auditId}/dispatch/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                }
+            });
+            const data = await response.json();
+            if (data.success) {
+                // Update local audit object
+                const a = plannedAuditsData.find(item => item.id === auditId);
+                if (a) {
+                    a.status = 'Notice Dispatched';
+                    a.dispatched_at = data.audit.dispatched_at;
+                }
+
+                // Update UI badge and action buttons
+                const badge = document.getElementById(`audit-status-badge-${auditId}`);
+                if (badge) {
+                    badge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full border bg-blue-50 text-blue-700 border-blue-200';
+                    badge.innerText = 'Notice Dispatched';
+                }
+
+                const actionsContainer = document.getElementById(`audit-actions-${auditId}`);
+                if (actionsContainer) {
+                    actionsContainer.innerHTML = `
+                        <span class="text-[10px] text-slate-500 font-medium flex items-center gap-1">
+                            <i data-lucide="check-circle" class="w-3 h-3 text-blue-600"></i>
+                            <span>Dispatched</span>
+                        </span>
+                    `;
+                }
+
+                // Automatically pop open printable official order
+                openAuditNoticeModal(auditId);
+            }
+        } catch (err) {
+            console.error('Error dispatching notice:', err);
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="send" class="w-3.5 h-3.5"></i> Dispatch Notice`;
+            }
+        }
+    }
+
+    // Quick Blocker Resolver Modal Handlers
+    function openBlockerResolverModal() {
+        const backdrop = document.getElementById('resolve-blocker-modal-backdrop');
+        const dialog = document.getElementById('resolve-blocker-dialog');
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+        backdrop.classList.add('opacity-100');
+        dialog.classList.remove('scale-95');
+        dialog.classList.add('scale-100');
+        lucide.createIcons();
+    }
+
+    function closeBlockerResolverModal() {
+        const backdrop = document.getElementById('resolve-blocker-modal-backdrop');
+        const dialog = document.getElementById('resolve-blocker-dialog');
+        backdrop.classList.remove('opacity-100');
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+        dialog.classList.remove('scale-100');
+        dialog.classList.add('scale-95');
+    }
+
+    async function submitBlockerResolution() {
+        const note = document.getElementById('blocker-resolution-note').value;
+        const btn = document.getElementById('submit-resolution-btn');
+        btn.disabled = true;
+        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Resolving...`;
+        lucide.createIcons();
+
+        // Find the blocked stage
+        const blockedStage = stagesData.find(s => s.is_blocked);
+        const stageId = blockedStage ? blockedStage.id : stagesData[0].id;
+
+        try {
+            const response = await fetch(`/api/milestone/${stageId}/resolve-blocker/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    resolution_note: note,
+                })
+            });
+            const data = await response.json();
+            if (data.success) {
+                // Update local stage
+                if (blockedStage) {
+                    blockedStage.is_blocked = false;
+                    blockedStage.blocker_reason = data.blocker_reason;
+                    updatePipelineNode(blockedStage);
+                }
+
+                // Hide top active blocker alert
+                const masterAlert = document.getElementById('master-blocker-alert');
+                if (masterAlert) masterAlert.remove();
+
+                // Update status badge
+                updateStatusBadge(data.project_status);
+
+                closeBlockerResolverModal();
+            }
+        } catch (err) {
+            console.error('Error resolving blocker:', err);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> <span>Confirm Unblock & Restore</span>`;
+            lucide.createIcons();
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // EOD Work Velocity Chart Initialization & Dynamic Sync
+    // -------------------------------------------------------------------------
+    let dprChartData = {% if dpr_chart_json %}{{ dpr_chart_json|safe }}{% else %}{ labels: [], increments: [], manpower: [] }{% endif %};
+    const dprCanvas = document.getElementById('dprVelocityChart');
+    if (dprCanvas) {
+        window.dprVelocityChartInstance = new Chart(dprCanvas, {
+            type: 'bar',
+            data: {
+                labels: dprChartData.labels,
+                datasets: [
+                    {
+                        label: 'Progress Advance (%)',
+                        data: dprChartData.increments,
+                        backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                        borderColor: '#059669',
+                        borderWidth: 1,
+                        borderRadius: 4,
+                        yAxisID: 'y',
+                    },
+                    {
+                        type: 'line',
+                        label: 'Manpower Deployed',
+                        data: dprChartData.manpower,
+                        borderColor: '#0F172A',
+                        backgroundColor: 'rgba(15, 23, 42, 0.05)',
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#0F172A',
+                        yAxisID: 'y1',
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 10 } }
+                    },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: { display: true, text: 'Advance (%)', font: { size: 10, weight: 'bold' } },
+                        grid: { color: '#F1F5F9' },
+                        ticks: { font: { size: 10 }, callback: v => v + '%' },
+                        suggestedMax: 5
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: { display: true, text: 'Laborers', font: { size: 10, weight: 'bold' } },
+                        grid: { drawOnChartArea: false },
+                        ticks: { font: { size: 10 } }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { boxWidth: 12, font: { size: 11, weight: '500' } }
+                    },
+                    tooltip: {
+                        backgroundColor: '#0F172A',
+                        titleFont: { size: 11, weight: 'bold' },
+                        bodyFont: { size: 11 }
+                    }
+                }
+            }
+        });
+    }
+
+    // Verify or Dispute Builder EOD Daily Progress Report
+    async function verifyDPR(dprId, action) {
+        try {
+            const formData = new FormData();
+            formData.append('action', action);
+            const response = await fetch(`/builder/api/dpr/${dprId}/verify/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: formData
+            });
+            const data = await response.json();
+            if (data.success) {
+                // 1. Update status badge of the DPR row
+                const badge = document.getElementById(`dpr-status-badge-${dprId}`);
+                if (badge) {
+                    if (action === 'verify') {
+                        badge.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+                        badge.innerText = 'Verified by Engineer';
+                    } else {
+                        badge.className = 'px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+                        badge.innerText = 'Flagged Discrepancy';
+                    }
+                }
+
+                // 2. Dynamically update master physical progress bar and label
+                if (data.new_project_progress !== undefined) {
+                    const pctVal = Number(data.new_project_progress).toFixed(2);
+                    const masterPct = document.getElementById('master-physical-pct');
+                    if (masterPct) masterPct.innerText = pctVal + '%';
+
+                    const masterBar = document.getElementById('master-physical-bar');
+                    if (masterBar) masterBar.style.width = Math.min(100, Math.max(0, Number(pctVal))) + '%';
+
+                    if (data.new_status) {
+                        updateStatusBadge(data.new_status);
+                    }
+
+                    // Update fund gap and mismatch indicators
+                    const mismatchBadge = document.getElementById('fund-mismatch-status-badge');
+                    const warningBox = document.getElementById('mismatch-warning-box');
+                    const gapText = document.getElementById('mismatch-gap-text');
+                    if (data.fund_gap_pct !== undefined && gapText) {
+                        gapText.innerText = Number(data.fund_gap_pct).toFixed(2) + '%';
+                    }
+                    if (data.has_fund_mismatch !== undefined) {
+                        if (data.has_fund_mismatch) {
+                            if (mismatchBadge) {
+                                mismatchBadge.innerHTML = `
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-300">
+                                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600"></i>
+                                        <span>Discrepancy: +${Number(data.fund_gap_pct).toFixed(2)}% Advance Lead</span>
+                                    </span>
+                                `;
+                            }
+                            if (warningBox) warningBox.classList.remove('hidden');
+                        } else {
+                            if (mismatchBadge) {
+                                mismatchBadge.innerHTML = `
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                        <span>Aligned within nominal tolerance (Gap: ${Number(data.fund_gap_pct).toFixed(2)}%)</span>
+                                    </span>
+                                `;
+                            }
+                            if (warningBox) warningBox.classList.add('hidden');
+                        }
+                    }
+                }
+
+                // 3. Update milestone stage node if stage was linked
+                if (data.stage_id && data.stage_progress !== null) {
+                    const nodeProgress = document.getElementById(`node-progress-${data.stage_id}`);
+                    if (nodeProgress) {
+                        nodeProgress.innerText = Math.round(data.stage_progress) + '%';
+                        if (data.stage_progress >= 100) {
+                            nodeProgress.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800';
+                            const nodeCircle = document.getElementById(`node-circle-${data.stage_id}`);
+                            if (nodeCircle) {
+                                nodeCircle.className = 'w-12 h-12 rounded-full border-2 bg-white flex items-center justify-center font-bold text-xs shadow-sm transition transform group-hover:scale-105 border-emerald-600 text-emerald-700 bg-emerald-50';
+                                nodeCircle.innerHTML = '<i data-lucide="check" class="w-5 h-5 text-emerald-600"></i>';
+                            }
+                        }
+                    }
+                }
+
+                // 4. Dynamically update the DPR Velocity Chart
+                if (data.chart_data && window.dprVelocityChartInstance) {
+                    window.dprVelocityChartInstance.data.labels = data.chart_data.labels;
+                    window.dprVelocityChartInstance.data.datasets[0].data = data.chart_data.increments;
+                    window.dprVelocityChartInstance.data.datasets[1].data = data.chart_data.manpower;
+                    window.dprVelocityChartInstance.update();
+                }
+
+                lucide.createIcons();
+            }
+        } catch (err) {
+            console.error('Error verifying DPR:', err);
+        }
+    }
+</script>
+{% endblock %}

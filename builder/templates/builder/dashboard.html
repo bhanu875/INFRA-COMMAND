@@ -1,0 +1,349 @@
+{% extends 'builder/base_builder.html' %}
+
+{% block title %}Builder Workspace · {{ contractor.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Contractor Master Banner -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-800">
+                    {{ contractor.registration_id }}
+                </span>
+                {% if contractor.is_blacklisted %}
+                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-rose-50 text-rose-800 border border-rose-200">
+                    DEBARRED / BLACKLISTED
+                </span>
+                {% else %}
+                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    Active Prequalified Vendor
+                </span>
+                {% endif %}
+            </div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                <span>{{ contractor.name }}</span>
+            </h1>
+            <p class="text-xs text-slate-500 flex items-center gap-3">
+                <span>Contact: <strong>{{ contractor.contact_person }}</strong></span>
+                <span>·</span>
+                <span>Phone: {{ contractor.phone }}</span>
+                <span>·</span>
+                <span>Email: {{ contractor.email }}</span>
+            </p>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-center min-w-[100px]">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Reliability</span>
+                <span class="text-base font-extrabold text-slate-900 mt-0.5 block">{{ contractor.reliability_score }}/100</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-center min-w-[100px]">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Quality Rating</span>
+                <span class="text-base font-extrabold text-amber-700 mt-0.5 block">&#9733; {{ contractor.quality_rating }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's EOD Daily Progress Report Status Alert -->
+    {% if today_dpr %}
+    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-emerald-900 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 font-bold">
+                <i data-lucide="check" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <div class="font-bold text-emerald-950 text-sm">
+                    ✓ EOD Daily Progress Report Filed for Today ({{ today|date:"M d, Y" }})
+                </div>
+                <div class="text-emerald-800 text-[11px] mt-0.5">
+                    Logged for <strong>{{ today_dpr.project.project_code }}</strong> · Manpower: {{ today_dpr.total_manpower }} personnel · Status: <strong>{{ today_dpr.verification_status }}</strong>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{% url 'builder:dpr_detail' today_dpr.id %}"
+               class="px-3 py-1.5 rounded-lg font-semibold bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 transition shadow-sm whitespace-nowrap">
+                View Today's Report
+            </a>
+            <a href="{% url 'builder:dpr_create' %}"
+               class="px-3 py-1.5 rounded-lg font-semibold bg-emerald-800 text-white hover:bg-emerald-900 transition shadow-sm whitespace-nowrap">
+                + File Another Project
+            </a>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-900 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center flex-shrink-0 font-bold">
+                <i data-lucide="alert-circle" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <div class="font-bold text-amber-950 text-sm">
+                    ⚠ Today's EOD Daily Progress Report Pending ({{ today|date:"M d, Y" }})
+                </div>
+                <div class="text-amber-800 text-[11px] mt-0.5">
+                    Statutory reporting requirement: All active site works must submit workforce, machinery, and progress logs before 23:59 IST.
+                </div>
+            </div>
+        </div>
+        <a href="{% url 'builder:dpr_create' %}"
+           class="px-4 py-2 rounded-lg font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="edit-3" class="w-4 h-4"></i>
+            <span>File Today's EOD Log Now &rarr;</span>
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Overview Metric Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Assigned Works</span>
+            <div class="text-xl font-extrabold text-slate-900 mt-1">{{ total_projects }} Projects</div>
+            <span class="text-[11px] text-slate-500 mt-0.5 block">Under company execution</span>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Sanctioned Outlay</span>
+            <div class="text-xl font-extrabold text-slate-900 mt-1">₹{{ total_outlay }} Cr</div>
+            <span class="text-[11px] text-slate-500 mt-0.5 block">Contract value ceiling</span>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Capital Disbursed</span>
+            <div class="text-xl font-extrabold text-slate-900 mt-1">₹{{ total_spent }} Cr</div>
+            <span class="text-[11px] text-slate-500 mt-0.5 block">Cleared tranches</span>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 block">Physical Progress</span>
+            <div class="text-xl font-extrabold text-emerald-700 mt-1">{{ avg_physical_pct }}%</div>
+            <span class="text-[11px] text-slate-500 mt-0.5 block">Audited average</span>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">Today's Manpower</span>
+            <div class="text-xl font-extrabold text-blue-700 mt-1">{{ today_total_manpower }} Personnel</div>
+            <span class="text-[11px] text-slate-500 mt-0.5 block">{{ today_skilled }} Skilled · {{ today_unskilled }} Helpers</span>
+        </div>
+    </div>
+
+    <!-- Active Assigned Projects Bento Grid -->
+    <div class="space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Assigned Infrastructure Works ({{ projects.count }})
+            </h2>
+            <span class="text-xs text-slate-400">Strictly filtered to {{ contractor.name }}</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for p in projects %}
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4 flex flex-col justify-between hover:border-slate-300 transition">
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-800">
+                            {{ p.project_code }}
+                        </span>
+                        <span class="text-[10px] font-semibold {% if p.status == 'On Track' %}text-emerald-700{% elif p.status == 'Delayed' %}text-amber-700{% elif p.status == 'Blocked' %}text-rose-700{% else %}text-blue-700{% endif %}">
+                            ● {{ p.status }}
+                        </span>
+                    </div>
+
+                    <h3 class="font-bold text-slate-900 text-sm leading-snug">
+                        {{ p.title }}
+                    </h3>
+
+                    <div class="flex items-center gap-2 text-[11px] text-slate-500">
+                        <span>{{ p.area_zone }}</span>
+                        <span>·</span>
+                        <span>{{ p.sector }}</span>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="space-y-1 pt-2">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-500">Physical Progress:</span>
+                            <span class="font-bold text-slate-900">{{ p.physical_progress_pct }}%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200">
+                            <div class="bg-slate-900 h-2 rounded-full" style="width: {{ p.physical_progress_pct }}%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Financial Outlay -->
+                    <div class="flex items-center justify-between text-xs bg-slate-50 p-2.5 rounded-lg border border-slate-100 mt-2">
+                        <div>
+                            <span class="text-[10px] uppercase font-semibold text-slate-400 block">Sanctioned</span>
+                            <span class="font-bold text-slate-900">₹{{ p.sanctioned_budget_cr }} Cr</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[10px] uppercase font-semibold text-slate-400 block">Target Finish</span>
+                            <span class="font-semibold text-slate-700">{{ p.target_deadline|date:"M d, Y" }}</span>
+                        </div>
+                    </div>
+
+                    {% if p.has_fund_mismatch %}
+                    <div class="p-2 rounded bg-rose-50 border border-rose-200 text-[10px] text-rose-800 font-semibold flex items-center gap-1.5">
+                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600 flex-shrink-0"></i>
+                        <span>PFMS Audit Lock Active: Spend leads physical by {{ p.fund_gap_pct }}%</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <a href="{% url 'builder:dpr_create' %}?project={{ p.id }}"
+                       class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 transition text-center shadow-sm">
+                        + File EOD Log
+                    </a>
+                    <a href="{% url 'builder:project_detail' p.id %}"
+                       class="py-1.5 px-3 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                        Project View &rarr;
+                    </a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-span-3 bg-white border border-slate-200 rounded-xl p-8 text-center text-slate-400 text-xs">
+                No active projects assigned to {{ contractor.name }}.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Recent EOD Logs & Statutory Notices Split Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Recent Daily Progress Reports Table -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="clipboard-list" class="w-4 h-4 text-slate-600"></i>
+                        <span>Recent EOD Daily Progress Reports</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">Historical daily operational logs filed by this company.</p>
+                </div>
+                <a href="{% url 'builder:dpr_list' %}" class="text-xs font-semibold text-slate-600 hover:text-slate-900">
+                    View All &rarr;
+                </a>
+            </div>
+
+            <div class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+                {% for d in recent_dprs %}
+                <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-900">{{ d.report_date|date:"M d, Y" }}</span>
+                            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                                {{ d.project.project_code }}
+                            </span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold {% if d.verification_status == 'Verified by Engineer' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% elif d.verification_status == 'Flagged Discrepancy' %}bg-rose-50 text-rose-800 border border-rose-200{% else %}bg-slate-100 text-slate-700 border border-slate-200{% endif %}">
+                            {{ d.verification_status }}
+                        </span>
+                    </div>
+
+                    <p class="text-slate-600 line-clamp-2 leading-relaxed">
+                        {{ d.work_summary }}
+                    </p>
+
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-200/60">
+                        <div class="flex items-center gap-3">
+                            <span><strong>{{ d.total_manpower }}</strong> workers ({{ d.skilled_workers }} skilled)</span>
+                            {% if d.progress_increment_pct > 0 %}
+                            <span>·</span>
+                            <span class="text-emerald-700 font-semibold">+{{ d.progress_increment_pct }}% work</span>
+                            {% endif %}
+                        </div>
+                        <a href="{% url 'builder:dpr_detail' d.id %}" class="font-semibold text-slate-700 hover:text-slate-950">
+                            Inspect Log &rarr;
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-8 text-xs text-slate-400 italic">
+                    No EOD reports logged yet. Click "Log Today's EOD" to file your first daily progress report.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Right: Statutory Notices & Audit Radar -->
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="shield-alert" class="w-4 h-4 text-slate-600"></i>
+                        <span>Legal & Audit Radar</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">Statutory show-cause notices & scheduled field audits.</p>
+                </div>
+                <a href="{% url 'builder:notices' %}" class="text-xs font-semibold text-slate-600 hover:text-slate-900">
+                    Notices Inbox &rarr;
+                </a>
+            </div>
+
+            <!-- 15-Day Show-Cause Notices Alert List -->
+            <div class="space-y-3">
+                {% for n in unresolved_notices %}
+                <div class="p-3.5 rounded-lg border border-rose-200 bg-rose-50/70 text-xs space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono font-bold text-rose-900 text-[11px]">{{ n.notice_number }}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-200 text-rose-900">
+                            15-DAY STATUTORY DEADLINE
+                        </span>
+                    </div>
+
+                    <div class="font-semibold text-slate-900">
+                        {{ n.project.title }} ({{ n.project.project_code }})
+                    </div>
+
+                    <div class="text-slate-700 text-[11px]">
+                        Cited: <strong>{{ n.violation_type }}</strong> ({{ n.delay_days_cited }} days slip). Liquidated Damages cited: <strong>₹{{ n.penalty_lakhs }} Lakhs</strong>.
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1 border-t border-rose-200/80">
+                        <span class="text-[10px] text-rose-800 font-medium">Due: {{ n.response_deadline|date:"M d, Y" }}</span>
+                        <a href="{% url 'builder:respond_notice' n.id %}"
+                           class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white font-semibold text-[11px] shadow-sm">
+                            Submit Formal Reply &rarr;
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="p-3.5 rounded-lg border border-emerald-200 bg-emerald-50 text-xs text-emerald-800 flex items-center gap-2">
+                    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+                    <span>No unresolved Show-Cause notices on file. Company in good contractual standing.</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Upcoming Scheduled Audits -->
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                    Upcoming Scheduled Statutory Audits
+                </span>
+
+                {% for a in upcoming_audits %}
+                <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-900">{{ a.audit_type }}</span>
+                        <span class="font-bold text-slate-700">{{ a.scheduled_date|date:"M d, Y" }}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500">
+                        Lead Auditor: <strong>{{ a.lead_auditor }}</strong> · Docket: {{ a.official_docket_number }}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-3 text-xs text-slate-400 italic">
+                    No upcoming audits scheduled this week.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

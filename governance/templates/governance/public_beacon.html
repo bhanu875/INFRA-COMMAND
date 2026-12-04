@@ -1,0 +1,276 @@
+{% extends 'monitor/base.html' %}
+
+{% block title %}Public Citizen Transparency Beacon · Governance{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- Header Section -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                <i data-lucide="radio" class="w-5 h-5 text-blue-600"></i>
+                <span>Public Citizen Transparency Beacon</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Open government transparency beacon and crowdsourced citizen ground-truth verification portal.
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Open Public Ledger Active</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Main Beacon Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Zonal Project Selector Directory -->
+        <div class="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Jurisdiction Works ({{ all_projects.count }})
+                </h2>
+                <span class="text-[10px] text-slate-400">Select to Verify</span>
+            </div>
+
+            <!-- Project Cards List -->
+            <div class="space-y-2.5 max-h-[700px] overflow-y-auto pr-1">
+                {% for p in all_projects %}
+                <a href="{% url 'governance:public_beacon_verify' p.public_slug %}"
+                   class="block p-3 rounded-lg border transition text-xs {% if selected_project and selected_project.id == p.id %}bg-slate-100 border-slate-900 shadow-sm{% else %}bg-slate-50/60 border-slate-200 hover:bg-slate-100/60 hover:border-slate-300{% endif %}">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-800">
+                            {{ p.project_code }}
+                        </span>
+                        <span class="text-[10px] font-semibold {% if p.status == 'On Track' %}text-emerald-700{% elif p.status == 'Delayed' %}text-amber-700{% elif p.status == 'Blocked' %}text-rose-700{% else %}text-blue-700{% endif %}">
+                            {{ p.status }}
+                        </span>
+                    </div>
+
+                    <div class="font-bold text-slate-900 leading-snug line-clamp-1 mb-1">
+                        {{ p.title }}
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] text-slate-500">
+                        <span>{{ p.area_zone }}</span>
+                        <span class="font-semibold text-slate-700">{{ p.physical_progress_pct }}% Done</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Right Column: Project Verification Card & Citizen Poll -->
+        <div class="lg:col-span-8 space-y-6">
+            {% if selected_project %}
+            <!-- 1. Master Milestone Road-Sign Card -->
+            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-5">
+                <!-- Top Header & Share Link -->
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-900">
+                                {{ selected_project.project_code }}
+                            </span>
+                            <span class="text-xs font-medium text-slate-600 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+                                {{ selected_project.area_zone }}
+                            </span>
+                            <span class="text-xs font-medium text-slate-600 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+                                {{ selected_project.sector }}
+                            </span>
+                        </div>
+                        <h2 class="text-lg font-bold text-slate-900 tracking-tight">
+                            {{ selected_project.title }}
+                        </h2>
+                        <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span>{{ selected_project.location_landmark }}</span>
+                        </p>
+                    </div>
+
+                    <!-- Share / QR Pill -->
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <button type="button"
+                                onclick="copyShareLink()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+                            <i data-lucide="share-2" class="w-3.5 h-3.5 text-slate-600"></i>
+                            <span id="copy-btn-text">Share Citizen Link</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Road-Sign Quick Metrics -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                    <div>
+                        <span class="text-[10px] uppercase font-semibold text-slate-400 block">Sanctioned Outlay</span>
+                        <span class="font-bold text-slate-900 mt-0.5 block">₹{{ selected_project.sanctioned_budget_cr }} Cr</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] uppercase font-semibold text-slate-400 block">Completion Target</span>
+                        <span class="font-bold text-slate-900 mt-0.5 block">{{ selected_project.target_deadline|date:"M d, Y" }}</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] uppercase font-semibold text-slate-400 block">Assigned Contractor</span>
+                        <span class="font-bold text-slate-900 mt-0.5 block truncate">{{ selected_project.contractor.name }}</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] uppercase font-semibold text-slate-400 block">Official Progress</span>
+                        <span class="font-bold text-emerald-700 mt-0.5 block">{{ selected_project.physical_progress_pct }}% Verified</span>
+                    </div>
+                </div>
+
+                <!-- 5-Stage Milestone Road-Sign -->
+                <div class="space-y-2 pt-2">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Live Milestone Road-Sign
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-center text-xs">
+                        {% for m in milestones %}
+                        <div class="p-3 rounded-lg border flex flex-col justify-between transition {% if m.is_blocked %}bg-rose-50 border-rose-200 text-rose-800{% elif m.progress_pct == 100 %}bg-emerald-50 border-emerald-200 text-emerald-800{% elif m.progress_pct > 0 %}bg-blue-50 border-blue-200 text-blue-800{% else %}bg-slate-50 border-slate-200 text-slate-500{% endif %}">
+                            <div>
+                                <span class="text-[10px] font-bold block mb-1">
+                                    Stage {{ m.stage_order }}
+                                </span>
+                                <div class="text-[11px] font-semibold leading-tight line-clamp-2">
+                                    {{ m.title }}
+                                </div>
+                            </div>
+
+                            <div class="mt-2 pt-2 border-t border-slate-200/50 font-bold text-[11px]">
+                                {% if m.is_blocked %}
+                                <span class="text-rose-700">BLOCKED</span>
+                                {% elif m.progress_pct == 100 %}
+                                <span class="text-emerald-700">✓ Done</span>
+                                {% else %}
+                                <span>{{ m.progress_pct|floatformat:0 }}%</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Public Community Trust Meter -->
+            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                            <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
+                            <span>Citizen Ground-Truth Trust Meter</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">Public confidence rating calculated from verified local reports.</p>
+                    </div>
+
+                    <span id="trust-tag-badge"
+                          class="px-2.5 py-0.5 text-xs font-bold rounded-full border {% if trust_stats.trust_pct >= 80 %}bg-emerald-50 text-emerald-800 border-emerald-200{% elif trust_stats.trust_pct >= 50 %}bg-amber-50 text-amber-800 border-amber-200{% else %}bg-rose-50 text-rose-800 border-rose-200{% endif %}">
+                        {{ trust_stats.tag }}
+                    </span>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-xs font-semibold text-slate-700">Public Confidence Index:</span>
+                        <span id="trust-pct-value"
+                              class="text-xl font-extrabold {% if trust_stats.trust_pct >= 80 %}text-emerald-700{% elif trust_stats.trust_pct >= 50 %}text-amber-700{% else %}text-rose-700{% endif %}">
+                            {{ trust_stats.trust_pct }}%
+                        </span>
+                    </div>
+
+                    <!-- Trust Bar -->
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-200">
+                        <div id="trust-bar"
+                             class="{% if trust_stats.trust_pct >= 80 %}bg-emerald-600{% elif trust_stats.trust_pct >= 50 %}bg-amber-500{% else %}bg-rose-500{% endif %} h-2.5 rounded-full transition-all duration-300"
+                             style="width: {{ trust_stats.trust_pct }}%"></div>
+                    </div>
+
+                    <!-- Reports Breakdown Chips -->
+                    <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+                        <span id="chip-active" class="px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">
+                            ✓ {{ trust_stats.active }} Actively Moving
+                        </span>
+                        <span id="chip-idle" class="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+                            ⚠ {{ trust_stats.idle }} Site Idle / Stalled
+                        </span>
+                        <span id="chip-quality" class="px-2.5 py-1 rounded-md bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
+                            ✕ {{ trust_stats.quality }} Quality Issues
+                        </span>
+                        <span id="chip-total" class="text-slate-400 ml-auto">
+                            Total: {{ trust_stats.total }} Verified Reports
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Chronological Citizen Observation Feed -->
+            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                            <i data-lucide="message-circle" class="w-4 h-4 text-slate-600"></i>
+                            <span>Verified Community Ground Feed</span>
+                        </h3>
+                        <p class="text-xs text-slate-500">Public ledger of citizen observations recorded for this project.</p>
+                    </div>
+                </div>
+
+                <div id="citizen-feed-container" class="space-y-3">
+                    {% for cv in verifications %}
+                    <div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/60 text-xs space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-900">{{ cv.citizen_name }}</span>
+                            <span class="text-[10px] text-slate-400">{{ cv.created_at|date:"M d, Y H:i" }}</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-[11px]">
+                            <span class="text-slate-500 flex items-center gap-1">
+                                <i data-lucide="map-pin" class="w-3 h-3 text-slate-400"></i> {{ cv.locality }}
+                            </span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold {% if cv.observation_status == 'Work Actively Moving' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% elif cv.observation_status == 'Site Idle / No Workers' %}bg-amber-50 text-amber-800 border border-amber-200{% else %}bg-rose-50 text-rose-800 border border-rose-200{% endif %}">
+                                {{ cv.observation_status }}
+                            </span>
+                        </div>
+                        {% if cv.comment %}
+                        <p class="text-slate-600 text-[11px] bg-white p-2.5 rounded border border-slate-100 mt-1">
+                            "{{ cv.comment }}"
+                        </p>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div id="no-reports-placeholder" class="text-center py-6 text-xs text-slate-400 italic">
+                        No citizen observations logged for this project yet.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% else %}
+            <div class="bg-white border border-slate-200 rounded-xl p-12 text-center shadow-sm">
+                <i data-lucide="search" class="w-8 h-8 text-slate-400 mx-auto mb-2"></i>
+                <p class="text-sm font-semibold text-slate-800">No project selected.</p>
+                <p class="text-xs text-slate-500 mt-1">Please select an infrastructure project from the directory on the left.</p>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function copyShareLink() {
+        navigator.clipboard.writeText(window.location.href).then(() => {
+            const btnText = document.getElementById('copy-btn-text');
+            btnText.innerText = 'Copied to Clipboard!';
+            setTimeout(() => {
+                btnText.innerText = 'Share Citizen Link';
+            }, 2000);
+        });
+    }
+</script>
+{% endblock %}

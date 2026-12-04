@@ -1,0 +1,780 @@
+{% extends 'monitor/base.html' %}
+
+{% block title %}Portfolio Analytics & Visual Intelligence · Analytics{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- Header Section -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                <i data-lucide="bar-chart-3" class="w-5 h-5 text-slate-700"></i>
+                <span>Portfolio Analytics & Visual Intelligence</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Executive capital allocation analytics, physical-financial audit variance, and zonal operational velocity.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'analytics:export_portfolio_csv' %}"
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-800 hover:bg-slate-50 shadow-sm transition">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-slate-600"></i>
+                <span>Export Portfolio CSV</span>
+            </a>
+            <a href="{% url 'analytics:simulator' %}"
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
+                <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                <span>Stress-Test Simulator &rarr;</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Executive KPI Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Sanctioned Outlay</span>
+                <i data-lucide="wallet" class="w-4 h-4 text-slate-400"></i>
+            </div>
+            <div class="text-xl font-extrabold text-slate-900 mt-1.5">₹{{ analytics.total_sanctioned_cr }} Cr</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">{{ analytics.total_projects }} Active Infrastructure Works</div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Capital Disbursed</span>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400"></i>
+            </div>
+            <div class="text-xl font-extrabold text-slate-900 mt-1.5">₹{{ analytics.total_spent_cr }} Cr</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">{{ analytics.financial_utilization_pct }}% of Sanctioned Ceiling</div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Verified Physical Progress</span>
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+            </div>
+            <div class="text-xl font-extrabold text-emerald-700 mt-1.5">{{ analytics.avg_physical_pct }}%</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Audited On-Site Average</div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600">PFMS Fund Mismatch Alerts</span>
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i>
+            </div>
+            <div class="text-xl font-extrabold text-rose-700 mt-1.5">{{ analytics.fund_mismatch_count }} Projects</div>
+            <div class="text-[11px] text-rose-600 font-medium mt-0.5">Disbursement &ge;20% over physical</div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600">Schedule Slip / Blockers</span>
+                <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
+            </div>
+            <div class="text-xl font-extrabold text-amber-700 mt-1.5">{{ analytics.delayed_count }} Delayed</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">{{ analytics.blocked_count }} Blocked Critical Paths</div>
+        </div>
+    </div>
+
+    <!-- Interactive Filter Toolbar -->
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-500"></i>
+                <span>Filter Visualizations:</span>
+            </span>
+
+            <!-- Zone Selector -->
+            <div class="relative">
+                <select id="filter-zone" onchange="applyVisualFilters()"
+                        class="text-xs bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 pr-8 font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900 transition">
+                    <option value="All">All Jurisdictional Zones</option>
+                    {% for z in all_zones %}
+                    <option value="{{ z }}">{{ z }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Sector Selector -->
+            <div class="relative">
+                <select id="filter-sector" onchange="applyVisualFilters()"
+                        class="text-xs bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 pr-8 font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900 transition">
+                    <option value="All">All Priority Sectors</option>
+                    {% for s in all_sectors %}
+                    <option value="{{ s }}">{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="button" onclick="resetVisualFilters()"
+                    class="text-xs text-slate-500 hover:text-slate-900 font-medium px-2 py-1 rounded hover:bg-slate-100 transition">
+                Reset Filters
+            </button>
+        </div>
+
+        <div class="text-[11px] text-slate-500 font-medium" id="filter-status-label">
+            Showing all <strong class="text-slate-900">{{ analytics.total_projects }}</strong> projects
+        </div>
+    </div>
+
+    <!-- Chart Row 1: Primary Grouped Variance Chart & Sector Donut -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Grouped Bar Chart: Financial Spend % vs Physical Progress % (PFMS Variance Audit) -->
+        <div class="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="bar-chart-2" class="w-4 h-4 text-slate-700"></i>
+                        <span>Financial Spend % vs. Verified Physical Progress %</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Grouped project-by-project audit comparison. Projects with variance &ge; 20% highlight PFMS fund mismatch leakage.
+                    </p>
+                </div>
+                <div class="flex items-center gap-3 text-xs">
+                    <span class="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                        <span class="w-3 h-3 rounded-sm bg-slate-700 inline-block"></span> Financial Spend %
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+                        <span class="w-3 h-3 rounded-sm bg-emerald-600 inline-block"></span> Physical Progress %
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-medium text-rose-700">
+                        <span class="w-3 h-3 rounded-sm bg-rose-600 inline-block"></span> Mismatch Gap
+                    </span>
+                </div>
+            </div>
+
+            <div class="relative h-80 w-full">
+                <canvas id="varianceGroupedChart"></canvas>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between text-[11px] text-slate-500">
+                <span class="flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>Click any bar to inspect that project's Master Dossier.</span>
+                </span>
+                <span class="font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                    Threshold: &ge;20% Gap Triggers Statutory PFMS Audit Hold
+                </span>
+            </div>
+        </div>
+
+        <!-- Sector Outlay Donut Chart -->
+        <div class="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-slate-700"></i>
+                    <span>Sector Budget Allocation</span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Distribution of sanctioned outlay (₹{{ analytics.total_sanctioned_cr }} Cr total)
+                </p>
+            </div>
+
+            <div class="relative h-64 w-full flex items-center justify-center">
+                <canvas id="sectorDonutChart"></canvas>
+            </div>
+
+            <!-- Sector Summary Quick List -->
+            <div class="space-y-1.5 pt-1 text-xs max-h-40 overflow-y-auto pr-1">
+                {% for s in analytics.sector_list %}
+                <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100 hover:bg-slate-100/70 transition">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-slate-800">{{ s.sector }}</span>
+                        <span class="text-[10px] text-slate-400">({{ s.count }} works)</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-bold text-slate-900 block">₹{{ s.sanctioned_cr }} Cr</span>
+                        <span class="text-[10px] text-emerald-700 font-semibold">{{ s.avg_progress_pct }}% done</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Chart Row 2: Zonal Project Health & Execution Velocity S-Curve -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Zonal Health Distribution Stacked Chart -->
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="layers" class="w-4 h-4 text-slate-700"></i>
+                        <span>Zonal Project Health & Status</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Operational delivery status grouped across the 5 administrative zones.
+                    </p>
+                </div>
+            </div>
+
+            <div class="relative h-72 w-full">
+                <canvas id="zonalHealthChart"></canvas>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 text-center text-xs pt-1">
+                <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-100">
+                    <span class="text-[10px] font-bold text-emerald-800 uppercase block">On Track</span>
+                    <span class="text-sm font-extrabold text-emerald-700">{{ analytics.on_track_count }}</span>
+                </div>
+                <div class="p-2 rounded-lg bg-amber-50 border border-amber-100">
+                    <span class="text-[10px] font-bold text-amber-800 uppercase block">Delayed</span>
+                    <span class="text-sm font-extrabold text-amber-700">{{ analytics.delayed_count }}</span>
+                </div>
+                <div class="p-2 rounded-lg bg-rose-50 border border-rose-100">
+                    <span class="text-[10px] font-bold text-rose-800 uppercase block">Blocked</span>
+                    <span class="text-sm font-extrabold text-rose-700">{{ analytics.blocked_count }}</span>
+                </div>
+                <div class="p-2 rounded-lg bg-blue-50 border border-blue-100">
+                    <span class="text-[10px] font-bold text-blue-800 uppercase block">Completed</span>
+                    <span class="text-sm font-extrabold text-blue-700">{{ analytics.completed_count }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Portfolio S-Curve Trajectory Multi-Line Chart -->
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="trending-up" class="w-4 h-4 text-slate-700"></i>
+                        <span>Planned vs. Actual Delivery Trajectory</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Statutory S-Curve benchmark comparing target milestone pace against audited progress.
+                    </p>
+                </div>
+            </div>
+
+            <div class="relative h-72 w-full">
+                <canvas id="trendCurveChart"></canvas>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                <span class="flex items-center gap-1.5">
+                    <span class="w-3 h-0.5 bg-slate-400 border-dashed inline-block"></span> Planned Milestone Envelope
+                </span>
+                <span class="flex items-center gap-1.5 font-semibold text-emerald-700">
+                    <span class="w-3 h-1 bg-emerald-600 inline-block rounded"></span> Verified Physical Trajectory
+                </span>
+                <span class="flex items-center gap-1.5 font-semibold text-indigo-700">
+                    <span class="w-3 h-1 bg-indigo-600 inline-block rounded"></span> Capital Fund Burn
+                </span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Chart Row 3: Contractor Performance Matrix -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-slate-700"></i>
+                    <span>Prime Contractor Performance & Reliability Index</span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Comparative reliability scores (0-100) vs. statutory quality audit rating (scaled to 100).
+                </p>
+            </div>
+            <a href="{% url 'governance:contractors' %}"
+               class="text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1">
+                <span>Contractor Scorecards & Notice Studio</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </a>
+        </div>
+
+        <div class="relative h-64 w-full">
+            <canvas id="contractorBarChart"></canvas>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Raw serialized data injected from Django
+    const rawProjects = {{ projects_json|safe }};
+    const rawSectors = {{ sectors_json|safe }};
+    const rawZones = {{ zones_json|safe }};
+    const rawContractors = {{ contractors_json|safe }};
+    const rawTrend = {{ trend_json|safe }};
+
+    // Chart instances
+    let chartVariance = null;
+    let chartSector = null;
+    let chartZonal = null;
+    let chartTrend = null;
+    let chartContractor = null;
+
+    // Palette Configuration (Strictly Light Mode, No Neon)
+    const colors = {
+        slateDark: '#334155',
+        slateMedium: '#64748B',
+        slateLight: '#CBD5E1',
+        emerald: '#10B981',
+        emeraldDark: '#059669',
+        rose: '#EF4444',
+        roseDark: '#DC2626',
+        amber: '#F59E0B',
+        amberDark: '#D97706',
+        blue: '#3B82F6',
+        indigo: '#6366F1',
+        cyan: '#06B6D4',
+        violet: '#8B5CF6',
+    };
+
+    // -------------------------------------------------------------------------
+    // 1. Grouped Bar Chart: Financial Spend % vs Physical Progress %
+    // -------------------------------------------------------------------------
+    function initVarianceChart(projects) {
+        const ctx = document.getElementById('varianceGroupedChart').getContext('2d');
+        const labels = projects.map(p => p.code);
+        const spendPcts = projects.map(p => p.financial_spent_pct);
+        const physPcts = projects.map(p => p.physical_progress_pct);
+
+        // Highlight physical bars in rose if there is a fund mismatch
+        const physColors = projects.map(p => p.has_mismatch ? 'rgba(239, 68, 68, 0.85)' : 'rgba(16, 185, 129, 0.85)');
+        const physBorders = projects.map(p => p.has_mismatch ? '#DC2626' : '#059669');
+
+        if (chartVariance) {
+            chartVariance.destroy();
+        }
+
+        chartVariance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Financial Spend (%)',
+                        data: spendPcts,
+                        backgroundColor: 'rgba(71, 85, 105, 0.85)',
+                        borderColor: '#334155',
+                        borderWidth: 1.5,
+                        borderRadius: 4,
+                        categoryPercentage: 0.8,
+                        barPercentage: 0.9,
+                    },
+                    {
+                        label: 'Physical Progress (%)',
+                        data: physPcts,
+                        backgroundColor: physColors,
+                        borderColor: physBorders,
+                        borderWidth: 1.5,
+                        borderRadius: 4,
+                        categoryPercentage: 0.8,
+                        barPercentage: 0.9,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: '#0F172A',
+                        padding: 10,
+                        titleFont: { size: 12, weight: 'bold' },
+                        bodyFont: { size: 11 },
+                        callbacks: {
+                            title: function(items) {
+                                const idx = items[0].dataIndex;
+                                return `${projects[idx].code}: ${projects[idx].title}`;
+                            },
+                            afterBody: function(items) {
+                                const idx = items[0].dataIndex;
+                                const p = projects[idx];
+                                const gap = p.variance_pct;
+                                const mismatchNote = p.has_mismatch ? `\n⚠ PFMS AUDIT ALERT: Spent leads physical by ${gap}%` : `\nVariance Gap: ${gap}%`;
+                                return `Zone: ${p.zone}\nContractor: ${p.contractor}\nSanctioned: ₹${p.sanctioned_cr} Cr | Spent: ₹${p.spent_cr} Cr${mismatchNote}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 10, weight: '600' }, color: '#475569' }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            stepSize: 20,
+                            callback: value => value + '%',
+                            font: { size: 10 },
+                            color: '#64748B'
+                        },
+                        grid: { color: '#F1F5F9' }
+                    }
+                },
+                onClick: (e, elements) => {
+                    if (elements.length > 0) {
+                        const index = elements[0].index;
+                        const url = projects[index].dossier_url;
+                        if (url) window.location.href = url;
+                    }
+                }
+            }
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Sector Budget Outlay Donut Chart
+    // -------------------------------------------------------------------------
+    function initSectorChart(sectors) {
+        const ctx = document.getElementById('sectorDonutChart').getContext('2d');
+        const labels = sectors.map(s => s.sector);
+        const data = sectors.map(s => s.sanctioned_cr);
+
+        const palette = [colors.blue, colors.indigo, colors.cyan, colors.amber, colors.emerald, colors.violet];
+
+        if (chartSector) {
+            chartSector.destroy();
+        }
+
+        chartSector = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: palette.slice(0, labels.length),
+                    borderColor: '#FFFFFF',
+                    borderWidth: 2,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: '#0F172A',
+                        padding: 10,
+                        callbacks: {
+                            label: function(item) {
+                                const total = item.dataset.data.reduce((a, b) => a + b, 0);
+                                const val = item.raw;
+                                const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                                return ` ₹${val} Cr (${pct}% of Outlay)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Zonal Health Distribution Stacked Chart
+    // -------------------------------------------------------------------------
+    function initZonalChart(zones) {
+        const ctx = document.getElementById('zonalHealthChart').getContext('2d');
+        const labels = zones.map(z => z.zone);
+
+        if (chartZonal) {
+            chartZonal.destroy();
+        }
+
+        chartZonal = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'On Track',
+                        data: zones.map(z => z.on_track),
+                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                        borderColor: '#059669',
+                        borderWidth: 1,
+                        borderRadius: 3
+                    },
+                    {
+                        label: 'Delayed',
+                        data: zones.map(z => z.delayed),
+                        backgroundColor: 'rgba(245, 158, 11, 0.85)',
+                        borderColor: '#D97706',
+                        borderWidth: 1,
+                        borderRadius: 3
+                    },
+                    {
+                        label: 'Blocked',
+                        data: zones.map(z => z.blocked),
+                        backgroundColor: 'rgba(239, 68, 68, 0.85)',
+                        borderColor: '#DC2626',
+                        borderWidth: 1,
+                        borderRadius: 3
+                    },
+                    {
+                        label: 'Completed',
+                        data: zones.map(z => z.completed),
+                        backgroundColor: 'rgba(59, 130, 246, 0.85)',
+                        borderColor: '#2563EB',
+                        borderWidth: 1,
+                        borderRadius: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { boxWidth: 12, font: { size: 10, weight: '600' } }
+                    },
+                    tooltip: {
+                        backgroundColor: '#0F172A',
+                        padding: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: true,
+                        grid: { display: false },
+                        ticks: { font: { size: 10, weight: '600' }, color: '#475569' }
+                    },
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+                        ticks: { stepSize: 1, font: { size: 10 }, color: '#64748B' },
+                        grid: { color: '#F1F5F9' }
+                    }
+                }
+            }
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Portfolio Trajectory Multi-Line Chart (S-Curve)
+    // -------------------------------------------------------------------------
+    function initTrendChart(trend) {
+        const ctx = document.getElementById('trendCurveChart').getContext('2d');
+
+        if (chartTrend) {
+            chartTrend.destroy();
+        }
+
+        chartTrend = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: trend.months,
+                datasets: [
+                    {
+                        label: 'Planned Target Benchmark (%)',
+                        data: trend.planned_pct,
+                        borderColor: '#94A3B8',
+                        borderDash: [5, 5],
+                        borderWidth: 2,
+                        pointRadius: 2,
+                        tension: 0.3,
+                        fill: false
+                    },
+                    {
+                        label: 'Audited Physical Progress (%)',
+                        data: trend.actual_pct,
+                        borderColor: colors.emeraldDark,
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 2.5,
+                        pointRadius: 4,
+                        pointBackgroundColor: colors.emerald,
+                        tension: 0.3,
+                        fill: true
+                    },
+                    {
+                        label: 'Capital Disbursement (%)',
+                        data: trend.spent_pct,
+                        borderColor: colors.indigo,
+                        borderWidth: 2,
+                        pointRadius: 3,
+                        tension: 0.3,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0F172A',
+                        padding: 10,
+                        callbacks: {
+                            label: function(item) {
+                                return ` ${item.dataset.label}: ${item.raw !== null ? item.raw + '%' : 'Pending'}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 9 }, color: '#475569' }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            stepSize: 20,
+                            callback: value => value + '%',
+                            font: { size: 10 },
+                            color: '#64748B'
+                        },
+                        grid: { color: '#F1F5F9' }
+                    }
+                }
+            }
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. Contractor Reliability vs Quality Horizontal Bar Chart
+    // -------------------------------------------------------------------------
+    function initContractorChart(contractors) {
+        const ctx = document.getElementById('contractorBarChart').getContext('2d');
+        const labels = contractors.map(c => c.name);
+
+        if (chartContractor) {
+            chartContractor.destroy();
+        }
+
+        chartContractor = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Reliability Score (0-100)',
+                        data: contractors.map(c => c.reliability_score),
+                        backgroundColor: 'rgba(71, 85, 105, 0.85)',
+                        borderColor: '#334155',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Quality Score (Scaled to 100)',
+                        data: contractors.map(c => c.quality_scaled),
+                        backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                        borderColor: '#059669',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { boxWidth: 12, font: { size: 10, weight: '600' } }
+                    },
+                    tooltip: {
+                        backgroundColor: '#0F172A',
+                        padding: 10,
+                        callbacks: {
+                            afterBody: function(items) {
+                                const idx = items[0].dataIndex;
+                                const c = contractors[idx];
+                                return `Active Projects: ${c.project_count}\nAvg Completion: ${c.avg_progress_pct}%\nRating: ${c.quality_rating}/5.00`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { stepSize: 20, font: { size: 10 }, color: '#64748B' },
+                        grid: { color: '#F1F5F9' }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11, weight: '600' }, color: '#334155' }
+                    }
+                }
+            }
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // Interactive Dynamic Visual Filter Handlers
+    // -------------------------------------------------------------------------
+    function applyVisualFilters() {
+        const zoneVal = document.getElementById('filter-zone').value;
+        const sectorVal = document.getElementById('filter-sector').value;
+
+        let filtered = rawProjects;
+        if (zoneVal !== 'All') {
+            filtered = filtered.filter(p => p.zone === zoneVal);
+        }
+        if (sectorVal !== 'All') {
+            filtered = filtered.filter(p => p.sector === sectorVal);
+        }
+
+        // Update Label
+        document.getElementById('filter-status-label').innerHTML =
+            `Showing <strong>${filtered.length}</strong> of ${rawProjects.length} projects`;
+
+        // Update Variance Chart
+        initVarianceChart(filtered);
+
+        // Update Sector Chart based on filtered projects
+        const sectorMap = {};
+        filtered.forEach(p => {
+            if (!sectorMap[p.sector]) sectorMap[p.sector] = { sector: p.sector, sanctioned_cr: 0 };
+            sectorMap[p.sector].sanctioned_cr += p.sanctioned_cr;
+        });
+        const dynamicSectors = Object.values(sectorMap);
+        initSectorChart(dynamicSectors.length > 0 ? dynamicSectors : rawSectors);
+
+        // Update Zonal Chart based on filtered projects
+        const zoneMap = {};
+        rawZones.forEach(z => {
+            zoneMap[z.zone] = { zone: z.zone, on_track: 0, delayed: 0, blocked: 0, completed: 0 };
+        });
+        filtered.forEach(p => {
+            if (zoneMap[p.zone]) {
+                const k = p.status.toLowerCase().replace(' ', '_');
+                if (zoneMap[p.zone][k] !== undefined) {
+                    zoneMap[p.zone][k]++;
+                }
+            }
+        });
+        initZonalChart(Object.values(zoneMap));
+    }
+
+    function resetVisualFilters() {
+        document.getElementById('filter-zone').value = 'All';
+        document.getElementById('filter-sector').value = 'All';
+        applyVisualFilters();
+    }
+
+    // Initialize all visualizations on DOM ready
+    document.addEventListener('DOMContentLoaded', function() {
+        initVarianceChart(rawProjects);
+        initSectorChart(rawSectors);
+        initZonalChart(rawZones);
+        initTrendChart(rawTrend);
+        initContractorChart(rawContractors);
+    });
+</script>
+{% endblock %}

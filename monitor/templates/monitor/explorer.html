@@ -1,0 +1,304 @@
+{% extends 'monitor/base.html' %}
+
+{% block title %}Area & Sector Explorer · Infra Command{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">Area & Sector Project Explorer</h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Real-time jurisdiction monitoring, fiscal tracking, and physical milestone verification across zones.
+            </p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{% url 'monitor:manage_entry' %}"
+               class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Add Infrastructure Project</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Control Card -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+        <form method="GET" action="{% url 'monitor:explorer' %}" id="filter-form" class="space-y-4">
+            <!-- Hidden inputs to persist selected pills -->
+            <input type="hidden" name="zone" id="filter-zone" value="{{ selected_zone }}">
+            <input type="hidden" name="status" id="filter-status" value="{{ selected_status }}">
+
+            <!-- Row 1: Search & Sector Dropdown -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <!-- Search input -->
+                <div class="md:col-span-8 relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" name="q" value="{{ search_query }}"
+                           placeholder="Search projects by code, title, engineer, landmark, or contractor..."
+                           class="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900 transition">
+                </div>
+
+                <!-- Sector dropdown -->
+                <div class="md:col-span-4">
+                    <select name="sector" onchange="document.getElementById('filter-form').submit()"
+                            class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900 transition">
+                        <option value="">All Infrastructure Sectors</option>
+                        {% for sec in sector_choices %}
+                        <option value="{{ sec }}" {% if selected_sector == sec %}selected{% endif %}>
+                            {{ sec }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Row 2: Zone Pills -->
+            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mr-1">Zone:</span>
+                <button type="button" onclick="setFilter('zone', '')"
+                        class="px-2.5 py-1 text-xs font-medium rounded-md border transition {% if not selected_zone or selected_zone == '' or selected_zone == 'All' %}bg-slate-900 text-white border-slate-900{% else %}bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100{% endif %}">
+                    All Zones
+                </button>
+                {% for z in zone_choices %}
+                <button type="button" onclick="setFilter('zone', '{{ z }}')"
+                        class="px-2.5 py-1 text-xs font-medium rounded-md border transition {% if selected_zone == z %}bg-slate-900 text-white border-slate-900{% else %}bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100{% endif %}">
+                    {{ z }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <!-- Row 3: Status Pills -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mr-1">Status:</span>
+
+                    <button type="button" onclick="setFilter('status', '')"
+                            class="px-2.5 py-1 text-xs font-medium rounded-md border transition {% if not selected_status or selected_status == '' %}bg-slate-900 text-white border-slate-900{% else %}bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100{% endif %}">
+                        All
+                    </button>
+
+                    <button type="button" onclick="setFilter('status', 'On Track')"
+                            class="px-2.5 py-1 text-xs font-medium rounded-md border transition {% if selected_status == 'On Track' %}bg-emerald-600 text-white border-emerald-600{% else %}bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100{% endif %}">
+                        On Track
+                    </button>
+
+                    <button type="button" onclick="setFilter('status', 'Delayed')"
+                            class="px-2.5 py-1 text-xs font-medium rounded-md border transition {% if selected_status == 'Delayed' %}bg-amber-600 text-white border-amber-600{% else %}bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100{% endif %}">
+                        Delayed
+                    </button>
+
+                    <button type="button" onclick="setFilter('status', 'Blocked')"
+                            class="px-2.5 py-1 text-xs font-medium rounded-md border transition {% if selected_status == 'Blocked' %}bg-rose-600 text-white border-rose-600{% else %}bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100{% endif %}">
+                        Blocked
+                    </button>
+
+                    <button type="button" onclick="setFilter('status', 'Fund Mismatch')"
+                            class="px-2.5 py-1 text-xs font-medium rounded-md border transition {% if selected_status == 'Fund Mismatch' %}bg-rose-700 text-white border-rose-700{% else %}bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100{% endif %}">
+                        <span class="inline-flex items-center gap-1">
+                            <i data-lucide="alert-triangle" class="w-3 h-3"></i>
+                            Fund Mismatch (&ge;20%)
+                        </span>
+                    </button>
+                </div>
+
+                <!-- Reset Link -->
+                {% if selected_zone or selected_sector or selected_status or search_query %}
+                <a href="{% url 'monitor:explorer' %}" class="text-xs font-medium text-slate-500 hover:text-slate-800 underline inline-flex items-center gap-1">
+                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Clear Filters
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- 3-Column Bento Grid of Project Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for project in projects %}
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:border-slate-300 hover:shadow-md transition flex flex-col justify-between relative group">
+
+            <!-- Card Top: Badges & Status -->
+            <div>
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="px-2 py-0.5 font-mono text-[11px] font-semibold bg-slate-100 text-slate-700 rounded border border-slate-200">
+                            {{ project.project_code }}
+                        </span>
+                        <span class="px-2 py-0.5 text-[11px] font-medium bg-slate-50 text-slate-600 rounded border border-slate-200">
+                            {{ project.area_zone }}
+                        </span>
+                        <span class="px-2 py-0.5 text-[11px] font-medium bg-slate-50 text-slate-600 rounded border border-slate-200">
+                            {{ project.sector }}
+                        </span>
+                    </div>
+
+                    <!-- Status Pill -->
+                    <div>
+                        {% if project.status == 'On Track' %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> On Track
+                        </span>
+                        {% elif project.status == 'Delayed' %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Delayed
+                        </span>
+                        {% elif project.status == 'Blocked' %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Blocked
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Completed
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Title -->
+                <h3 class="text-sm font-semibold text-slate-900 group-hover:text-blue-600 transition leading-snug line-clamp-2 mb-2">
+                    <a href="{% url 'monitor:dossier' project.id %}">{{ project.title }}</a>
+                </h3>
+
+                <!-- Contractor & Engineer Details -->
+                <div class="text-[11px] text-slate-500 space-y-1 mb-4">
+                    <div class="flex items-center gap-1.5 truncate">
+                        <i data-lucide="hard-hat" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+                        <span class="truncate font-medium text-slate-700">{{ project.contractor.name }}</span>
+                        <span class="text-slate-400">·</span>
+                        <span class="text-slate-600">★ {{ project.contractor.quality_rating }}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 truncate">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+                        <span class="truncate text-slate-600">{{ project.location_landmark }}</span>
+                    </div>
+                </div>
+
+                <!-- Financial vs Physical Snapshot -->
+                <div class="bg-slate-50/80 border border-slate-100 rounded-lg p-3 mb-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <!-- Left: Budget Numbers -->
+                        <div>
+                            <div class="text-[10px] uppercase font-semibold text-slate-400">Budget Spent / Sanctioned</div>
+                            <div class="text-xs font-semibold text-slate-800">
+                                ₹{{ project.spent_funds_cr|floatformat:1 }} Cr <span class="text-slate-400 font-normal">/ ₹{{ project.sanctioned_budget_cr|floatformat:1 }} Cr</span>
+                            </div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">
+                                {{ project.financial_progress_pct }}% financial utilization
+                            </div>
+                        </div>
+
+                        <!-- Right: SVG Circular Progress Ring -->
+                        <div class="relative w-12 h-12 flex-shrink-0">
+                            <svg viewBox="0 0 36 36" class="w-12 h-12 transform -rotate-90">
+                                <!-- Background Track -->
+                                <path class="text-slate-200" stroke-width="3" stroke="currentColor" fill="none"
+                                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                <!-- Progress Track -->
+                                <path class="{% if project.status == 'Blocked' %}text-rose-500{% elif project.status == 'Delayed' %}text-amber-500{% elif project.status == 'Completed' %}text-blue-500{% else %}text-emerald-500{% endif %}"
+                                      stroke-dasharray="{{ project.physical_progress_pct|floatformat:1 }}, 100"
+                                      stroke-linecap="round" stroke-width="3" stroke="currentColor" fill="none"
+                                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center font-bold text-[10px] text-slate-800">
+                                {{ project.physical_progress_pct|floatformat:0 }}%
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mini Expenditure Bar -->
+                    <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                        <div class="bg-slate-700 h-1.5 rounded-full transition-all"
+                             style="width: {% if project.financial_progress_pct > 100 %}100{% else %}{{ project.financial_progress_pct }}{% endif %}%"></div>
+                    </div>
+                </div>
+
+                <!-- Red Warning Banner if Fund Mismatch is True -->
+                {% if project.has_fund_mismatch %}
+                <div class="mb-3 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] flex items-center gap-1.5 leading-tight">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-600 flex-shrink-0"></i>
+                    <span>
+                        <strong>Fund Mismatch Alert:</strong> Spend ({{ project.financial_progress_pct }}%) leads work ({{ project.physical_progress_pct }}%) by {{ project.fund_gap_pct }}%.
+                    </span>
+                </div>
+                {% endif %}
+
+                <!-- Active Blocker Details if Blocked -->
+                {% if project.status == 'Blocked' %}
+                <div class="mb-3 px-2.5 py-1.5 rounded-lg bg-rose-50/70 border border-rose-200 text-rose-800 text-[11px] flex items-start gap-1.5">
+                    <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-600 mt-0.5 flex-shrink-0"></i>
+                    <div class="line-clamp-2">
+                        <strong>Active Blocker:</strong>
+                        {% with blocked_stage=project.milestones.filter.first %}
+                            {% for m in project.milestones.all %}
+                                {% if m.is_blocked %}
+                                    {{ m.blocker_reason|default:m.title }}
+                                {% endif %}
+                            {% endfor %}
+                        {% endwith %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Delay Details if Delayed -->
+                {% if project.delay_days > 0 and project.status != 'Completed' %}
+                <div class="mb-3 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1 font-medium">
+                        <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i>
+                        {{ project.delay_days }} Days Past Deadline
+                    </span>
+                    <span class="font-semibold text-amber-900">
+                        ₹{{ project.total_penalty_lakhs }}L Penalty
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Card Footer -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between mt-2 text-xs">
+                <a href="/governance/beacon/?project={{ project.project_code }}"
+                   class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-800 transition">
+                    <i data-lucide="radio" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>Citizen Beacon</span>
+                </a>
+                <a href="{% url 'monitor:dossier' project.id %}"
+                   class="inline-flex items-center gap-1 text-xs font-bold text-slate-900 hover:text-blue-600 transition">
+                    <span>Open Dossier</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <!-- Empty State -->
+        <div class="col-span-full bg-white border border-slate-200 rounded-xl p-12 text-center shadow-sm">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="search-x" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-sm font-semibold text-slate-900">No matching infrastructure projects found</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                No projects matched your selected filter criteria. Try resetting the filters or modifying your query.
+            </p>
+            <div class="mt-4">
+                <a href="{% url 'monitor:explorer' %}"
+                   class="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset All Filters
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function setFilter(key, value) {
+        if (key === 'zone') {
+            document.getElementById('filter-zone').value = value;
+        } else if (key === 'status') {
+            document.getElementById('filter-status').value = value;
+        }
+        document.getElementById('filter-form').submit();
+    }
+</script>
+{% endblock %}

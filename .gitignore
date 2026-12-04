@@ -1,0 +1,21 @@
+# Python & Virtual Environment
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django local database & uploaded media
+db.sqlite3
+media/
+
+# Documentation & office lock files
+*.pdf
+*.docx
+~$*
+generate_project_pdf.py
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

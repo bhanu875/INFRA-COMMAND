@@ -1,0 +1,240 @@
+{% extends 'monitor/base.html' %}
+
+{% block title %}Audit & Inspection Logs Studio · Analytics{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- 1. Header Section -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                <i data-lucide="file-spreadsheet" class="w-5 h-5 text-slate-700"></i>
+                <span>Audit & Inspection Logs Studio</span>
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Centralized statutory registry for field inspections, planned audit orders, show-cause notices, citizen ground observations, and PFMS tranche releases.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Download Button for Current Filtered Selection -->
+            <a href="{% url 'analytics:export_logs_csv' %}?project={{ selected_project_id }}&type={{ selected_log_type }}"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Download Selected Logs (CSV)</span>
+            </a>
+            <a href="{% url 'analytics:export_portfolio_csv' %}"
+               class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-sm transition">
+                <i data-lucide="table" class="w-3.5 h-3.5 text-slate-500"></i>
+                <span>Portfolio Audit Ledger</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 2. Interactive Filter & Selection Bar -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <!-- Project Dropdown Selector -->
+            <div class="md:col-span-5 space-y-1">
+                <label for="project-filter-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Select Target Project
+                </label>
+                <div class="relative">
+                    <select id="project-filter-select"
+                            onchange="handleProjectChange(this.value)"
+                            class="w-full pl-3 pr-8 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">
+                        <option value="all" {% if selected_project_id == 'all' %}selected{% endif %}>
+                            ★ All Projects (Jurisdiction-Wide · {{ projects.count }} Works)
+                        </option>
+                        {% for p in projects %}
+                        <option value="{{ p.id }}" {% if selected_project and selected_project.id == p.id %}selected{% endif %}>
+                            [{{ p.project_code }}] {{ p.title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Quick Filter Category Pills -->
+            <div class="md:col-span-7 space-y-1">
+                <div class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Filter by Log Classification
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <a href="?project={{ selected_project_id }}&type=all"
+                       class="px-2.5 py-1 text-xs rounded-lg font-medium transition border {% if selected_log_type == 'all' or not selected_log_type %}bg-slate-900 text-white border-slate-900{% else %}bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100{% endif %}">
+                        All ({{ counts.total }})
+                    </a>
+                    <a href="?project={{ selected_project_id }}&type=inspection"
+                       class="px-2.5 py-1 text-xs rounded-lg font-medium transition border {% if selected_log_type == 'inspection' %}bg-slate-900 text-white border-slate-900{% else %}bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100{% endif %}">
+                        Inspections ({{ counts.inspections }})
+                    </a>
+                    <a href="?project={{ selected_project_id }}&type=audit"
+                       class="px-2.5 py-1 text-xs rounded-lg font-medium transition border {% if selected_log_type == 'audit' %}bg-slate-900 text-white border-slate-900{% else %}bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100{% endif %}">
+                        Audit Notices ({{ counts.audits }})
+                    </a>
+                    <a href="?project={{ selected_project_id }}&type=notice"
+                       class="px-2.5 py-1 text-xs rounded-lg font-medium transition border {% if selected_log_type == 'notice' %}bg-slate-900 text-white border-slate-900{% else %}bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100{% endif %}">
+                        Show-Cause ({{ counts.notices }})
+                    </a>
+                    <a href="?project={{ selected_project_id }}&type=citizen"
+                       class="px-2.5 py-1 text-xs rounded-lg font-medium transition border {% if selected_log_type == 'citizen' %}bg-slate-900 text-white border-slate-900{% else %}bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100{% endif %}">
+                        Citizen Reports ({{ counts.citizen }})
+                    </a>
+                    <a href="?project={{ selected_project_id }}&type=tranche"
+                       class="px-2.5 py-1 text-xs rounded-lg font-medium transition border {% if selected_log_type == 'tranche' %}bg-slate-900 text-white border-slate-900{% else %}bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100{% endif %}">
+                        Tranche Releases ({{ counts.tranches }})
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Active Project Context Summary Card (if single project selected) -->
+        {% if selected_project %}
+        <div class="mt-4 pt-4 border-t border-slate-100 bg-slate-50/70 p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                    <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-900">
+                        {{ selected_project.project_code }}
+                    </span>
+                    <span class="text-xs font-semibold text-slate-800">{{ selected_project.title }}</span>
+                    <span class="text-slate-400">·</span>
+                    <span class="text-slate-600">{{ selected_project.area_zone }} ({{ selected_project.sector }})</span>
+                </div>
+                <div class="text-[11px] text-slate-500">
+                    Contractor: <strong class="text-slate-800">{{ selected_project.contractor.name }}</strong> ·
+                    Chief Engineer: <strong class="text-slate-800">{{ selected_project.chief_engineer }}</strong> ·
+                    Outlay: <strong class="text-slate-800">₹{{ selected_project.sanctioned_budget_cr }} Cr</strong>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 flex-shrink-0">
+                <div class="text-right">
+                    <span class="text-[10px] text-slate-400 uppercase font-semibold block">Verified Physical Work</span>
+                    <span class="text-sm font-bold text-slate-900">{{ selected_project.physical_progress_pct }}%</span>
+                </div>
+                <div class="h-8 w-px bg-slate-200"></div>
+                <a href="{% url 'monitor:dossier' selected_project.id %}"
+                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 transition shadow-sm">
+                    <span>Open Dossier</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 4. Unified Logs Registry Feed -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                    <i data-lucide="list-ordered" class="w-4 h-4 text-slate-600"></i>
+                    <span>Log Registry Entries ({{ unified_logs|length }})</span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Showing chronological statutory audit logs for {% if selected_project %}<strong>{{ selected_project.title }}</strong>{% else %}<strong>all jurisdiction projects</strong>{% endif %}.
+                </p>
+            </div>
+            <div>
+                <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
+                    {{ unified_logs|length }} Records Matching Filter
+                </span>
+            </div>
+        </div>
+
+        {% if unified_logs %}
+        <div class="space-y-3.5">
+            {% for log in unified_logs %}
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/40 hover:bg-slate-50 transition text-xs space-y-2.5">
+                <!-- Top Row: Badge, Reference, Timestamp, Project Link -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border {{ log.type_badge }}">
+                            <i data-lucide="{{ log.icon }}" class="w-3 h-3"></i>
+                            <span>{{ log.log_type }}</span>
+                        </span>
+                        <span class="font-mono text-[10px] font-semibold bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-800">
+                            {{ log.reference }}
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-3 text-[11px] text-slate-500">
+                        <span class="flex items-center gap-1">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span>{{ log.timestamp }}</span>
+                        </span>
+                        <span>·</span>
+                        <a href="{% url 'monitor:dossier' log.project_id %}" class="font-semibold text-slate-800 hover:text-blue-600">
+                            [{{ log.project_code }}] {{ log.project_title }}
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Middle Row: Key Metric & Actor Info -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-white p-3 rounded-lg border border-slate-100 items-center">
+                    <div class="md:col-span-4">
+                        <span class="text-[10px] uppercase font-semibold text-slate-400 block">Lead Actor / Officer</span>
+                        <span class="font-bold text-slate-900 text-xs block truncate">{{ log.actor }}</span>
+                        <span class="text-[10px] text-slate-500 block truncate">{{ log.actor_role }}</span>
+                    </div>
+
+                    <div class="md:col-span-4">
+                        <span class="text-[10px] uppercase font-semibold text-slate-400 block">Primary Finding / Classification</span>
+                        <span class="font-bold text-slate-900 text-xs block truncate">{{ log.metric }}</span>
+                        <span class="text-[10px] text-slate-500 block truncate">Status: {{ log.status }}</span>
+                    </div>
+
+                    <div class="md:col-span-4">
+                        <span class="text-[10px] uppercase font-semibold text-slate-400 block">Assigned Contractor</span>
+                        <span class="font-semibold text-slate-800 text-xs block truncate">{{ log.contractor }}</span>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Detailed Remarks & Attached Photo (if any) -->
+                {% if log.remarks %}
+                <p class="text-slate-600 text-[11px] leading-relaxed bg-white p-2.5 rounded border border-slate-100">
+                    "{{ log.remarks }}"
+                </p>
+                {% endif %}
+
+                {% if log.photo_url %}
+                <div class="pt-0.5">
+                    <a href="{{ log.photo_url }}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline">
+                        <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                        <span>View Inspection Photo Attachment</span>
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-12 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            <i data-lucide="inbox" class="w-8 h-8 text-slate-400 mx-auto mb-2"></i>
+            <h4 class="text-xs font-bold text-slate-800">No logs found matching your filter criteria</h4>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+                Try selecting "All Projects" or switching the log classification tab above.
+            </p>
+            <div class="mt-3">
+                <a href="?project=all&type=all"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 transition shadow-sm">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Reset All Filters</span>
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function handleProjectChange(projectId) {
+        const currentType = "{{ selected_log_type|default:'all' }}";
+        window.location.href = `?project=${projectId}&type=${currentType}`;
+    }
+</script>
+{% endblock %}

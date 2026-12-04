@@ -1,0 +1,137 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Builder Workspace · Contractor Portal{% endblock %}</title>
+
+    <!-- Tailwind CSS (Local Static Bundle) -->
+    <script src="{% static 'vendor/tailwindcss.js' %}"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            50: '#F8FAFC',
+                            100: '#F1F5F9',
+                            200: '#E2E8F0',
+                            300: '#CBD5E1',
+                            400: '#94A3B8',
+                            500: '#64748B',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1E293B',
+                            900: '#0F172A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons (Local Static Bundle) -->
+    <script src="{% static 'vendor/lucide.min.js' %}"></script>
+
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    </style>
+</head>
+<body class="h-full font-sans text-slate-900 bg-slate-50 antialiased flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+
+            <!-- Left: Brand & Portal Badge -->
+            <div class="flex items-center gap-3">
+                <a href="{% url 'builder:dashboard' %}" class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                        <i data-lucide="hard-hat" class="w-4 h-4 text-amber-400"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-slate-900 text-sm tracking-tight leading-none">INFRA COMMAND</div>
+                        <div class="text-[10px] font-semibold text-amber-700 tracking-wider uppercase mt-0.5">Builder Workspace</div>
+                    </div>
+                </a>
+
+                {% if contractor %}
+                <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200 ml-2">
+                    <span class="w-2 h-2 rounded-full {% if contractor.is_blacklisted %}bg-rose-500{% else %}bg-emerald-500{% endif %}"></span>
+                    <span class="truncate max-w-[220px]">{{ contractor.name }}</span>
+                    <span class="text-[10px] text-slate-500 font-mono">({{ contractor.registration_id }})</span>
+                </span>
+                {% endif %}
+            </div>
+
+            <!-- Middle Navigation Links -->
+            <nav class="hidden sm:flex items-center gap-1 text-xs font-medium text-slate-600">
+                <a href="{% url 'builder:dashboard' %}"
+                   class="px-3 py-1.5 rounded-lg transition {% if request.resolver_match.url_name == 'dashboard' %}bg-slate-100 text-slate-900 font-bold{% else %}hover:text-slate-900 hover:bg-slate-50{% endif %}">
+                    Dashboard
+                </a>
+                <a href="{% url 'builder:dpr_list' %}"
+                   class="px-3 py-1.5 rounded-lg transition {% if request.resolver_match.url_name == 'dpr_list' or request.resolver_match.url_name == 'dpr_detail' %}bg-slate-100 text-slate-900 font-bold{% else %}hover:text-slate-900 hover:bg-slate-50{% endif %}">
+                    EOD Work Logs
+                </a>
+                <a href="{% url 'builder:notices' %}"
+                   class="px-3 py-1.5 rounded-lg transition {% if request.resolver_match.url_name == 'notices' or request.resolver_match.url_name == 'respond_notice' %}bg-slate-100 text-slate-900 font-bold{% else %}hover:text-slate-900 hover:bg-slate-50{% endif %}">
+                    Audits & Notices
+                </a>
+            </nav>
+
+            <!-- Right: Action Buttons & User Menu -->
+            <div class="flex items-center gap-2.5">
+                <a href="{% url 'builder:dpr_create' %}"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 transition shadow-sm">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                    <span>Log Today's EOD</span>
+                </a>
+
+                <a href="{% url 'builder:logout' %}"
+                   title="Sign Out of Builder Portal"
+                   class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-700 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Sign Out</span>
+                </a>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- Global Alert / Messages Banner -->
+    {% if messages %}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 space-y-2">
+        {% for message in messages %}
+        <div class="p-3 rounded-xl border text-xs font-medium flex items-center justify-between {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800{% elif message.tags == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800{% else %}bg-slate-100 border-slate-200 text-slate-800{% endif %}">
+            <span>{{ message }}</span>
+            <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600">&times;</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Workspace Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Minimalist Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>INFRA COMMAND · Contractor Compliance & Daily Progress Reporting Portal</div>
+            <div>Statutory Daily Reporting Cycle: Active EOD 23:59 IST</div>
+        </div>
+    </footer>
+
+    <!-- Initialize Lucide Icons -->
+    <script>
+        lucide.createIcons();
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,473 @@
+{% extends 'monitor/base.html' %}
+
+{% block title %}Quick Entry & Field Logs · Infra Command{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-4xl mx-auto">
+
+    <!-- Header Section -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">Unified Administrative Entry</h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Launch new zonal infrastructure projects or log official engineering site inspection audits.
+            </p>
+        </div>
+        <div>
+            <a href="{% url 'monitor:explorer' %}"
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg shadow-sm transition">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-slate-500"></i>
+                <span>Back to Explorer</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 2-Tab Navigation Container -->
+    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <!-- Tab Headers -->
+        <div class="flex border-b border-slate-200 bg-slate-50/50">
+            <button type="button"
+                    onclick="switchTab('project')"
+                    id="tab-btn-project"
+                    class="flex-1 py-3.5 px-4 text-xs font-bold text-slate-900 border-b-2 border-slate-900 bg-white transition flex items-center justify-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-slate-800"></i>
+                <span>1. Launch Project</span>
+            </button>
+
+            <button type="button"
+                    onclick="switchTab('inspection')"
+                    id="tab-btn-inspection"
+                    class="flex-1 py-3.5 px-4 text-xs font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-900 hover:bg-slate-100/50 transition flex items-center justify-center gap-2">
+                <i data-lucide="clipboard-check" class="w-4 h-4 text-slate-500"></i>
+                <span>2. Log Field Inspection</span>
+            </button>
+
+            <button type="button"
+                    onclick="switchTab('audit')"
+                    id="tab-btn-audit"
+                    class="flex-1 py-3.5 px-4 text-xs font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-900 hover:bg-slate-100/50 transition flex items-center justify-center gap-2">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-slate-500"></i>
+                <span>3. Plan & Dispatch Audit Notice</span>
+            </button>
+        </div>
+
+        <!-- Tab 1: Launch New Area Project -->
+        <div id="tab-pane-project" class="p-6 sm:p-8 space-y-6">
+            <!-- Automated Generation Alert -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-start gap-3">
+                <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-900">Standardized Milestone Automation</h4>
+                    <p class="text-slate-600 mt-0.5 leading-relaxed text-[11px]">
+                        Creating an Area Project automatically instantiates all <strong>5 statutory milestone execution stages</strong>, granular engineering sub-tasks, and <strong>4 capital fund tranche release schedules</strong> for fiscal burn-rate auditing.
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST" action="{% url 'monitor:manage_entry' %}" class="space-y-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_project">
+
+                <!-- Row 1: Code and Title -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Project Code *
+                        </label>
+                        {{ project_form.project_code }}
+                        {% if project_form.project_code.errors %}
+                        <p class="text-rose-600 text-[11px] mt-1">{{ project_form.project_code.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Project Title *
+                        </label>
+                        {{ project_form.title }}
+                        {% if project_form.title.errors %}
+                        <p class="text-rose-600 text-[11px] mt-1">{{ project_form.title.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Row 2: Zone & Sector -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Area Zone *
+                        </label>
+                        {{ project_form.area_zone }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Infrastructure Sector *
+                        </label>
+                        {{ project_form.sector }}
+                    </div>
+                </div>
+
+                <!-- Row 3: Contractor & Supervising Engineer -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Assigned Prime Contractor *
+                        </label>
+                        {{ project_form.contractor }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Chief Supervising Engineer *
+                        </label>
+                        {{ project_form.chief_engineer }}
+                    </div>
+                </div>
+
+                <!-- Row 4: Landmark -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Site Location / Landmark *
+                    </label>
+                    {{ project_form.location_landmark }}
+                </div>
+
+                <!-- Row 5: Financial Outlays (Cr) -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Sanctioned Outlay (₹ Cr) *
+                        </label>
+                        {{ project_form.sanctioned_budget_cr }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Released Funds (₹ Cr)
+                        </label>
+                        {{ project_form.released_funds_cr }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Disbursed / Spent (₹ Cr)
+                        </label>
+                        {{ project_form.spent_funds_cr }}
+                    </div>
+                </div>
+
+                <!-- Row 6: Dates, Status & Penalty -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Commencement Date *
+                        </label>
+                        {{ project_form.start_date }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Target Deadline *
+                        </label>
+                        {{ project_form.target_deadline }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Baseline Status
+                        </label>
+                        {{ project_form.status }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Daily Penalty (₹ Lakhs)
+                        </label>
+                        {{ project_form.daily_penalty_rate_lakhs }}
+                    </div>
+                </div>
+
+                <!-- Form Submit -->
+                <div class="pt-4 border-t border-slate-200 flex justify-end">
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Register Project & Generate Milestones</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tab 2: Log Field Inspection -->
+        <div id="tab-pane-inspection" class="p-6 sm:p-8 space-y-6 hidden">
+            <!-- Inspection Notice -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-start gap-3">
+                <div class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-900">Synchronized Verification Audit</h4>
+                    <p class="text-slate-600 mt-0.5 leading-relaxed text-[11px]">
+                        Submitting an official field audit automatically updates the target project's <strong>physical progress percentage</strong>, updates its statutory timeline compliance, and appends the permanent verification log to the Project Dossier.
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST" action="{% url 'monitor:manage_entry' %}" enctype="multipart/form-data" class="space-y-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_inspection">
+
+                <!-- Row 1: Target Project -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Select Project to Audit *
+                    </label>
+                    {{ inspection_form.project }}
+                </div>
+
+                <!-- Row 2: Inspector & Date -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Supervising Inspector Name *
+                        </label>
+                        {{ inspection_form.inspector_name }}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Inspection Date *
+                        </label>
+                        {{ inspection_form.inspection_date }}
+                    </div>
+                </div>
+
+                <!-- Row 3: Physical % Recorded & Site Condition -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Verified Physical Progress (%) *
+                        </label>
+                        {{ inspection_form.physical_pct_recorded }}
+                        <span class="text-[10px] text-slate-400 mt-0.5 block">0.00 to 100.00% verified on site</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Site Condition Tag *
+                        </label>
+                        {{ inspection_form.site_condition_tag }}
+                    </div>
+                </div>
+
+                <!-- Row 4: Remarks -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Inspector Remarks & Technical Findings
+                    </label>
+                    {{ inspection_form.remarks }}
+                </div>
+
+                <!-- Row 5: Photo Upload -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Attach Site Inspection Photo (Optional)
+                    </label>
+                    {{ inspection_form.photo }}
+                    <span class="text-[10px] text-slate-400 mt-1 block">Supported formats: JPG, PNG, WebP</span>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-4 border-t border-slate-200 flex justify-end">
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition">
+                        <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                        <span>Submit Field Inspection Audit</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tab 3: Plan & Dispatch Field Audit Notice -->
+        <div id="tab-pane-audit" class="p-6 sm:p-8 space-y-6 hidden">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-start gap-3">
+                <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-slate-900">Advance Statutory Site Audit Order (Clause 9 Directives)</h4>
+                    <p class="text-slate-600 mt-0.5 leading-relaxed text-[11px]">
+                        Plan an official engineering vigilance audit and generate a formal <strong>Statutory Notice of Impending Field Audit & Inspection Order</strong> dispatched to the prime contractor and supervising resident engineers.
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST" action="{% url 'monitor:manage_entry' %}" class="space-y-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="plan_audit">
+
+                <!-- Target Project -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Select Target Project to Audit *
+                    </label>
+                    <select name="audit_project_id" required
+                            class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">
+                        <option value="">-- Choose Infrastructure Project --</option>
+                        {% for p in projects %}
+                        <option value="{{ p.id }}">[{{ p.project_code }}] {{ p.title }} (Contractor: {{ p.contractor.name }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Audit Type & Scheduled Date/Time -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Audit Classification *
+                        </label>
+                        <select name="audit_type" required
+                                class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">
+                            {% for t in audit_type_choices %}
+                            <option value="{{ t }}">{{ t }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Scheduled Audit Date *
+                        </label>
+                        <input type="date" name="scheduled_date" required
+                               class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Scheduled Start Time *
+                        </label>
+                        <input type="time" name="scheduled_time" value="10:00" required
+                               class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">
+                    </div>
+                </div>
+
+                <!-- Lead Auditor & Designation -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Lead Inspector / Chief Auditor *
+                        </label>
+                        <input type="text" name="lead_auditor" required placeholder="e.g. Er. V. R. Deshmukh"
+                               class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Auditor Designation *
+                        </label>
+                        <input type="text" name="auditor_designation" value="Superintending Engineer (Vigilance & Quality)" required
+                               class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">
+                    </div>
+                </div>
+
+                <!-- Mandatory Attendees -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Mandatory Personnel Summoned on Site (Contractor & Government) *
+                    </label>
+                    <input type="text" name="mandatory_attendees"
+                           value="Contractor Project Director, Quality Control Manager, Resident Executive Engineer" required
+                           class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">
+                </div>
+
+                <!-- Required Documents & Test Books -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Statutory Documents & Test Registers to Keep Ready *
+                    </label>
+                    <textarea name="required_documents" rows="2" required
+                              class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">Measurement Book (MB), Concrete Cube Compressive Test Slips, Steel Mill Test Reports, Bitumen Batching Logs, Labor Muster Rolls</textarea>
+                </div>
+
+                <!-- Special Directives -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Special Directives / Focus Area (Optional)
+                    </label>
+                    <input type="text" name="special_instructions"
+                           placeholder="e.g. Unannounced core sampling of pier 14; reconciliation of cement procurement invoice vouchers..."
+                           class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900">
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-4 border-t border-slate-200 flex justify-end">
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>Generate & Dispatch Statutory Audit Notice</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function switchTab(tab) {
+        const btnProj = document.getElementById('tab-btn-project');
+        const btnInsp = document.getElementById('tab-btn-inspection');
+        const btnAudit = document.getElementById('tab-btn-audit');
+
+        const paneProj = document.getElementById('tab-pane-project');
+        const paneInsp = document.getElementById('tab-pane-inspection');
+        const paneAudit = document.getElementById('tab-pane-audit');
+
+        // Reset all buttons
+        const inactiveClass = 'flex-1 py-3.5 px-4 text-xs font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-900 hover:bg-slate-100/50 transition flex items-center justify-center gap-2';
+        const activeClass = 'flex-1 py-3.5 px-4 text-xs font-bold text-slate-900 border-b-2 border-slate-900 bg-white transition flex items-center justify-center gap-2';
+
+        btnProj.className = inactiveClass;
+        btnInsp.className = inactiveClass;
+        btnAudit.className = inactiveClass;
+
+        paneProj.classList.add('hidden');
+        paneInsp.classList.add('hidden');
+        paneAudit.classList.add('hidden');
+
+        if (tab === 'project') {
+            btnProj.className = activeClass;
+            paneProj.classList.remove('hidden');
+        } else if (tab === 'inspection') {
+            btnInsp.className = activeClass;
+            paneInsp.classList.remove('hidden');
+        } else if (tab === 'audit') {
+            btnAudit.className = activeClass;
+            paneAudit.classList.remove('hidden');
+        }
+    }
+
+    // Auto-select tab and project if navigated with ?tab=inspection&project=...
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const tab = urlParams.get('tab') || '{{ preset_tab|default:"project" }}';
+        const projectId = urlParams.get('project') || '{{ preset_project_id|default:"" }}';
+
+        if (tab === 'inspection') {
+            switchTab('inspection');
+            const projectSelect = document.querySelector('#tab-pane-inspection select[name$="project"]');
+            if (projectSelect && projectId) {
+                projectSelect.value = projectId;
+            }
+            setTimeout(() => {
+                const targetField = document.querySelector('#tab-pane-inspection input[name$="physical_pct_recorded"]') || projectSelect;
+                if (targetField) {
+                    targetField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    targetField.focus();
+                }
+            }, 150);
+        } else if (tab === 'audit') {
+            switchTab('audit');
+            const auditProjectSelect = document.querySelector('#tab-pane-audit select[name="audit_project_id"]');
+            if (auditProjectSelect && projectId) {
+                auditProjectSelect.value = projectId;
+            }
+        }
+    });
+</script>
+{% endblock %}

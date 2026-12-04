@@ -1,0 +1,397 @@
+{% extends 'monitor/base.html' %}
+
+{% block title %}Contractors & Legal Notices · Infra Command{% endblock %}
+
+{% block content %}
+<div class="space-y-8 max-w-7xl mx-auto">
+
+    <!-- Header Section -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">Contractors Performance & Legal Notices</h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Monitor prime contractor reliability indices, manage contract compliance, and issue statutory Show-Cause notices for delayed works.
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-800 shadow-sm">
+                <i data-lucide="building" class="w-4 h-4 text-slate-500"></i>
+                <span>{{ contractors.count }} Registered Contractors</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- 1. Grid of Contractor Scorecards -->
+    <div class="space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Prequalified Contractor Directory & Scorecards
+            </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {% for c in contractors %}
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:border-slate-300 transition flex flex-col justify-between space-y-4">
+                <div>
+                    <!-- Top badge & registration -->
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <span class="px-2 py-0.5 font-mono text-[10px] font-semibold bg-slate-100 text-slate-700 rounded border border-slate-200">
+                            {{ c.registration_id }}
+                        </span>
+                        <span class="inline-flex items-center gap-1 text-xs font-bold text-slate-900 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+                            ★ {{ c.quality_rating }}
+                        </span>
+                    </div>
+
+                    <!-- Contractor Name -->
+                    <h3 class="text-sm font-bold text-slate-900 leading-snug">
+                        {{ c.name }}
+                    </h3>
+
+                    <!-- Contact Details -->
+                    <div class="mt-3 text-[11px] text-slate-500 space-y-1 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                        <div class="flex items-center gap-1.5 truncate">
+                            <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+                            <span class="truncate font-medium text-slate-700">{{ c.contact_person }}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 truncate">
+                            <i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+                            <span class="truncate text-slate-600">{{ c.phone }}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 truncate">
+                            <i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+                            <span class="truncate text-slate-600">{{ c.email }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reliability Score Progress Bar -->
+                <div class="space-y-1.5 pt-3 border-t border-slate-100">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-600 font-medium">Reliability Score:</span>
+                        <span class="font-bold {% if c.reliability_score >= 80 %}text-emerald-700{% elif c.reliability_score >= 60 %}text-amber-700{% else %}text-rose-700{% endif %}">
+                            {{ c.reliability_score }} / 100
+                        </span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200">
+                        <div class="{% if c.reliability_score >= 80 %}bg-emerald-600{% elif c.reliability_score >= 60 %}bg-amber-500{% else %}bg-rose-500{% endif %} h-2 rounded-full"
+                             style="width: {{ c.reliability_score }}%"></div>
+                    </div>
+
+                    <div class="flex justify-between items-center text-[10px] text-slate-400 pt-1">
+                        <span>Assigned Works:</span>
+                        <span class="font-semibold text-slate-700">{{ c.projects.count }} Active Projects</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 2. Delayed/Blocked Projects Section & Liquidated Damages -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                    <i data-lucide="gavel" class="w-4 h-4 text-amber-600"></i>
+                    <span>Delayed & Blocked Projects — Contractual Penalty Tracking</span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Projects exceeding statutory deadlines or halted due to unresolved blockers, subject to liquidated damages.
+                </p>
+            </div>
+            <div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                    {{ show_cause_projects.count }} Actionable Contracts
+                </span>
+            </div>
+        </div>
+
+        {% if show_cause_projects %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-700 border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-200 bg-slate-50 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
+                        <th class="py-3 px-4">Project & Code</th>
+                        <th class="py-3 px-4">Contractor</th>
+                        <th class="py-3 px-4">Status</th>
+                        <th class="py-3 px-4">Progress (Phy / Fin)</th>
+                        <th class="py-3 px-4">Schedule Slip</th>
+                        <th class="py-3 px-4">Liquidated Damages</th>
+                        <th class="py-3 px-4 text-right">Statutory Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for p in show_cause_projects %}
+                    <tr class="hover:bg-slate-50/70 transition">
+                        <!-- Project -->
+                        <td class="py-3.5 px-4 font-medium text-slate-900">
+                            <div class="font-bold flex items-center gap-1.5">
+                                <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200">{{ p.project_code }}</span>
+                                <a href="{% url 'monitor:dossier' p.id %}" class="hover:text-blue-600 truncate max-w-xs block">
+                                    {{ p.title }}
+                                </a>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">{{ p.area_zone }} · {{ p.sector }}</div>
+                        </td>
+
+                        <!-- Contractor -->
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold text-slate-800 truncate max-w-[150px]">{{ p.contractor.name }}</div>
+                            <div class="text-[10px] text-slate-400 font-mono">{{ p.contractor.registration_id }}</div>
+                        </td>
+
+                        <!-- Status Pill -->
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            {% if p.status == 'Delayed' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Delayed
+                            </span>
+                            {% elif p.status == 'Blocked' %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Blocked
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Progress -->
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="font-semibold text-slate-800">
+                                {{ p.physical_progress_pct }}% Phy <span class="text-slate-400 font-normal">/</span> {{ p.financial_progress_pct }}% Fin
+                            </div>
+                            {% if p.has_fund_mismatch %}
+                            <div class="text-[10px] text-rose-700 font-medium flex items-center gap-0.5 mt-0.5">
+                                <i data-lucide="alert-triangle" class="w-3 h-3 text-rose-600"></i> +{{ p.fund_gap_pct }}% Gap
+                            </div>
+                            {% endif %}
+                        </td>
+
+                        <!-- Schedule Slip -->
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            {% if p.delay_days > 0 %}
+                            <div class="font-bold text-amber-900">{{ p.delay_days }} Days Overdue</div>
+                            <div class="text-[10px] text-slate-400">Deadline: {{ p.target_deadline|date:"M d, Y" }}</div>
+                            {% else %}
+                            <div class="text-slate-500 font-medium">Halted via Blocker</div>
+                            <div class="text-[10px] text-slate-400">Target: {{ p.target_deadline|date:"M d, Y" }}</div>
+                            {% endif %}
+                        </td>
+
+                        <!-- Penalty Calculation -->
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="font-bold text-rose-700 font-mono">
+                                ₹{{ p.total_penalty_lakhs }} Lakhs
+                            </div>
+                            <div class="text-[10px] text-slate-400">
+                                Rate: ₹{{ p.daily_penalty_rate_lakhs }}L/day
+                            </div>
+                        </td>
+
+                        <!-- Statutory Action: Button -->
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            <button type="button"
+                                    onclick="openNoticeModal({
+                                        projectCode: '{{ p.project_code|escapejs }}',
+                                        projectTitle: '{{ p.title|escapejs }}',
+                                        contractorName: '{{ p.contractor.name|escapejs }}',
+                                        contractorReg: '{{ p.contractor.registration_id|escapejs }}',
+                                        contactPerson: '{{ p.contractor.contact_person|escapejs }}',
+                                        chiefEngineer: '{{ p.chief_engineer|escapejs }}',
+                                        sanctionedBudget: '{{ p.sanctioned_budget_cr }}',
+                                        spentFunds: '{{ p.spent_funds_cr }}',
+                                        physicalPct: '{{ p.physical_progress_pct }}',
+                                        financialPct: '{{ p.financial_progress_pct }}',
+                                        delayDays: '{{ p.delay_days }}',
+                                        penaltyRate: '{{ p.daily_penalty_rate_lakhs }}',
+                                        totalPenalty: '{{ p.total_penalty_lakhs }}',
+                                        targetDeadline: '{{ p.target_deadline|date:"F d, Y" }}'
+                                    })"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition shadow-sm">
+                                <i data-lucide="file-warning" class="w-3.5 h-3.5 text-rose-600"></i>
+                                <span>Generate 15-Day Show-Cause Notice</span>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-8 text-center bg-slate-50 rounded-lg border border-slate-100">
+            <i data-lucide="shield-check" class="w-8 h-8 text-emerald-600 mx-auto mb-2"></i>
+            <p class="text-xs font-semibold text-slate-800">Zero delayed or blocked contracts currently detected</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">All active projects are operating within nominal contractual schedule parameters.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- 3. Official Printable 15-Day Show-Cause Notice Modal -->
+<div id="notice-modal-backdrop"
+     class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 transition-opacity opacity-0 pointer-events-none duration-200 flex items-center justify-center p-4 overflow-y-auto">
+
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full shadow-2xl overflow-hidden my-8 transform scale-95 transition-transform duration-200"
+         id="notice-modal-dialog">
+
+        <!-- Modal Top Actions Bar (Hidden in Print) -->
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between print:hidden">
+            <div class="flex items-center gap-2">
+                <i data-lucide="file-text" class="w-4 h-4 text-slate-700"></i>
+                <span class="text-xs font-bold text-slate-900 uppercase tracking-wider">Statutory Contract Notice</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button"
+                        onclick="window.print()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    <span>Print Official Notice</span>
+                </button>
+                <button type="button"
+                        onclick="closeNoticeModal()"
+                        class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Printable Document Body -->
+        <div id="printable-notice" class="p-8 sm:p-10 font-serif text-slate-900 space-y-6 bg-white text-xs leading-relaxed">
+            <!-- Govt Letterhead Header -->
+            <div class="text-center border-b-2 border-slate-900 pb-4 space-y-1">
+                <div class="font-sans font-extrabold text-sm tracking-widest uppercase text-slate-900">
+                    GOVERNMENT OF NATIONAL CAPITAL REGION
+                </div>
+                <div class="font-sans font-bold text-xs uppercase tracking-wider text-slate-700">
+                    PUBLIC INFRASTRUCTURE MONITORING & CONTRACT AUDIT AUTHORITY
+                </div>
+                <div class="text-[10px] font-sans text-slate-500">
+                    Office of the Superintending Engineer · Enforcement & Liquidated Damages Wing
+                </div>
+            </div>
+
+            <!-- Reference & Date -->
+            <div class="flex justify-between font-sans text-[11px] pt-1">
+                <div>
+                    <strong>Ref No:</strong> <span id="modal-ref-no" class="font-mono">SCN/INFRA/2026/089</span>
+                </div>
+                <div>
+                    <strong>Date of Issuance:</strong> <span id="modal-current-date">{% now "F d, Y" %}</span>
+                </div>
+            </div>
+
+            <!-- Recipient Block -->
+            <div class="font-sans space-y-0.5 bg-slate-50 p-3 rounded border border-slate-200">
+                <div class="text-[10px] font-bold uppercase text-slate-500">To:</div>
+                <div class="font-bold text-slate-900 text-xs" id="modal-contractor-name">Contractor Name</div>
+                <div class="text-[11px] text-slate-600">Attn: <span id="modal-contact-person">Managing Director</span></div>
+                <div class="text-[11px] font-mono text-slate-500">Registration ID: <span id="modal-contractor-reg">REG-000</span></div>
+            </div>
+
+            <!-- Subject Line -->
+            <div class="font-sans font-bold text-xs border-y border-slate-300 py-2 text-slate-900 uppercase tracking-wide">
+                SUBJECT: 15-DAY STATUTORY SHOW-CAUSE NOTICE FOR CONTRACTUAL DEFAULT AND ACCRUED LIQUIDATED DAMAGES UNDER CLAUSE 14 OF GENERAL CONTRACT CONDITIONS
+            </div>
+
+            <!-- Notice Body Paragraphs -->
+            <div class="space-y-3 font-sans text-slate-700 text-xs leading-relaxed">
+                <p>
+                    <strong>1. Preamble & Project Code:</strong> Whereas M/s <span id="modal-body-contractor" class="font-semibold text-slate-900">Contractor</span> was awarded the contract for execution of the infrastructure work titled <strong>"<span id="modal-project-title">Project Title</span>"</strong> bearing Project Code <strong><span id="modal-project-code">CODE</span></strong> with a stipulated completion deadline of <strong><span id="modal-target-deadline">Date</span></strong>.
+                </p>
+
+                <p>
+                    <strong>2. Statutory Engineering Audit:</strong> A comprehensive audit of physical and fiscal milestones reveals that work progress stands at only <strong><span id="modal-physical-pct">0</span>%</strong> against financial disbursements of <strong><span id="modal-financial-pct">0</span>%</strong> (₹<span id="modal-spent-funds">0</span> Cr disbursed out of ₹<span id="modal-sanctioned-budget">0</span> Cr sanctioned).
+                </p>
+
+                <p>
+                    <strong>3. Schedule Default & Liquidated Damages:</strong> As of the date of issuance, the project has suffered an unexcused delay of <strong><span id="modal-delay-days" class="text-rose-700 font-bold">0</span> Days</strong> past the statutory completion deadline. In terms of Clause 14.2 of the Engineering Procurement & Construction (EPC) Agreement, liquidated damages have accrued at the rate of ₹<span id="modal-penalty-rate">0</span> Lakh/day, totaling <strong>₹<span id="modal-total-penalty" class="text-rose-700 font-bold">0</span> Lakhs</strong>.
+                </p>
+
+                <p>
+                    <strong>4. 15-Day Rectification Demand:</strong> You are hereby directed to <strong>SHOW CAUSE within fifteen (15) calendar days</strong> of receipt of this notice as to why penal recovery should not be enforced from your pending performance security and why cancellation of the contract with debarment under Rule 151 of General Financial Rules should not be initiated.
+                </p>
+            </div>
+
+            <!-- Signatory Block -->
+            <div class="pt-8 flex justify-between items-end font-sans">
+                <div class="text-[10px] text-slate-500">
+                    <div>Copy forwarded to:</div>
+                    <div>1. Principal Secretary (Public Works)</div>
+                    <div>2. Chief Engineer: <span id="modal-chief-engineer">Engineer</span></div>
+                    <div>3. Finance & Accounts Vigilance Directorate</div>
+                </div>
+
+                <div class="text-right space-y-1">
+                    <div class="font-bold text-slate-900 text-xs">For Public Works Jurisdiction Authority</div>
+                    <div class="w-32 h-0.5 bg-slate-900 ml-auto my-2"></div>
+                    <div class="font-semibold text-slate-800 text-[11px]">Superintending Engineer (Contracts)</div>
+                    <div class="text-[10px] text-slate-500">Enforcement & Liquidated Damages Division</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Print Stylesheet -->
+<style>
+@media print {
+    /* Hide everything on page except modal dialog */
+    body * {
+        visibility: hidden !important;
+    }
+    #printable-notice, #printable-notice * {
+        visibility: visible !important;
+    }
+    #printable-notice {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 20px !important;
+        background: white !important;
+        color: black !important;
+    }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openNoticeModal(data) {
+        document.getElementById('modal-ref-no').innerText = `SCN/INFRA/2026/${Math.floor(100 + Math.random() * 900)}`;
+        document.getElementById('modal-contractor-name').innerText = data.contractorName;
+        document.getElementById('modal-body-contractor').innerText = data.contractorName;
+        document.getElementById('modal-contractor-reg').innerText = data.contractorReg;
+        document.getElementById('modal-contact-person').innerText = data.contactPerson;
+        document.getElementById('modal-project-title').innerText = data.projectTitle;
+        document.getElementById('modal-project-code').innerText = data.projectCode;
+        document.getElementById('modal-target-deadline').innerText = data.targetDeadline;
+        document.getElementById('modal-physical-pct').innerText = data.physicalPct;
+        document.getElementById('modal-financial-pct').innerText = data.financialPct;
+        document.getElementById('modal-spent-funds').innerText = data.spentFunds;
+        document.getElementById('modal-sanctioned-budget').innerText = data.sanctionedBudget;
+        document.getElementById('modal-delay-days').innerText = data.delayDays;
+        document.getElementById('modal-penalty-rate').innerText = data.penaltyRate;
+        document.getElementById('modal-total-penalty').innerText = data.totalPenalty;
+        document.getElementById('modal-chief-engineer').innerText = data.chiefEngineer;
+
+        const backdrop = document.getElementById('notice-modal-backdrop');
+        const dialog = document.getElementById('notice-modal-dialog');
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+        backdrop.classList.add('opacity-100');
+        dialog.classList.remove('scale-95');
+        dialog.classList.add('scale-100');
+    }
+
+    function closeNoticeModal() {
+        const backdrop = document.getElementById('notice-modal-backdrop');
+        const dialog = document.getElementById('notice-modal-dialog');
+        backdrop.classList.remove('opacity-100');
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+        dialog.classList.remove('scale-100');
+        dialog.classList.add('scale-95');
+    }
+</script>
+{% endblock %}

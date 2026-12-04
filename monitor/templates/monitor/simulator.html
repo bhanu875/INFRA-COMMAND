@@ -1,0 +1,367 @@
+{% extends 'monitor/base.html' %}
+
+{% block title %}What-If Delay & Budget Simulator · Infra Command{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- Header Section -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">What-If Delay & Budget Simulator</h1>
+            <p class="text-xs text-slate-500 mt-1">
+                Stress-test infrastructure project resilience against meteorological halts, land acquisition delays, and material market shocks.
+            </p>
+        </div>
+        <div>
+            <a href="{% url 'monitor:explorer' %}"
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg shadow-sm transition">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-slate-500"></i>
+                <span>Explorer View</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Project Selector Card -->
+    <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="w-full md:w-1/2">
+                <label for="project-selector" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Select Infrastructure Project to Simulate:
+                </label>
+                <div class="relative">
+                    <select id="project-selector"
+                            onchange="window.location.href='?project_id=' + this.value"
+                            class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900 transition">
+                        {% for p in projects %}
+                        <option value="{{ p.id }}" {% if selected_project and selected_project.id == p.id %}selected{% endif %}>
+                            [{{ p.project_code }}] {{ p.title }} ({{ p.area_zone }} · {{ p.sector }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            {% if selected_project %}
+            <!-- Summary stats ribbon for selected project -->
+            <div class="flex flex-wrap items-center gap-4 text-xs bg-slate-50 border border-slate-100 rounded-lg px-4 py-2.5">
+                <div>
+                    <span class="text-[10px] text-slate-400 font-semibold uppercase block">Target Deadline</span>
+                    <span class="font-bold text-slate-800">{{ selected_project.target_deadline|date:"M d, Y" }}</span>
+                </div>
+                <div class="h-6 w-px bg-slate-200"></div>
+                <div>
+                    <span class="text-[10px] text-slate-400 font-semibold uppercase block">Sanctioned Outlay</span>
+                    <span class="font-bold text-slate-800">₹{{ selected_project.sanctioned_budget_cr }} Cr</span>
+                </div>
+                <div class="h-6 w-px bg-slate-200"></div>
+                <div>
+                    <span class="text-[10px] text-slate-400 font-semibold uppercase block">Penalty Rate</span>
+                    <span class="font-bold text-slate-800">₹{{ selected_project.daily_penalty_rate_lakhs }}L / day</span>
+                </div>
+                <div class="h-6 w-px bg-slate-200"></div>
+                <div>
+                    <span class="text-[10px] text-slate-400 font-semibold uppercase block">Contractor</span>
+                    <span class="font-bold text-slate-800 truncate max-w-[120px] block">{{ selected_project.contractor.name }}</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if selected_project %}
+    <!-- 2-Column Simulator Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: 4 Clean Monochrome Sliders -->
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Shock Variables</h2>
+                    <p class="text-xs text-slate-500">Adjust macroeconomic and site disruption variables.</p>
+                </div>
+                <button type="button" onclick="resetSliders()" class="text-xs text-slate-500 hover:text-slate-800 underline inline-flex items-center gap-1">
+                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset
+                </button>
+            </div>
+
+            <!-- Slider 1: Work Stoppage Days (0 - 90) -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-800">
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="pause-circle" class="w-4 h-4 text-slate-500"></i>
+                        <span>Work Stoppage Days</span>
+                    </span>
+                    <span id="badge-weather" class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[11px]">
+                        0 days
+                    </span>
+                </div>
+                <input type="range" id="slider-weather" min="0" max="90" step="1" value="0"
+                       class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-slate-900"
+                       oninput="triggerSimulation()">
+                <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                    <span>0 days (None)</span>
+                    <span>45 days</span>
+                    <span>90 days (Extended Stoppage)</span>
+                </div>
+            </div>
+
+            <!-- Slider 2: Land Clearance Hold-up Months (0 - 12) -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-800">
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="map" class="w-4 h-4 text-slate-500"></i>
+                        <span>Land Clearance Hold-up</span>
+                    </span>
+                    <span id="badge-land" class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[11px]">
+                        0.0 mos
+                    </span>
+                </div>
+                <input type="range" id="slider-land" min="0" max="12" step="0.5" value="0"
+                       class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-slate-900"
+                       oninput="triggerSimulation()">
+                <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                    <span>0 mos</span>
+                    <span>6 mos</span>
+                    <span>12 mos (Litigation Stall)</span>
+                </div>
+            </div>
+
+            <!-- Slider 3: Material Inflation % (-5% to +35%) -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-800">
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="trending-up" class="w-4 h-4 text-slate-500"></i>
+                        <span>Material Inflation %</span>
+                    </span>
+                    <span id="badge-inflation" class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[11px]">
+                        0%
+                    </span>
+                </div>
+                <input type="range" id="slider-inflation" min="-5" max="35" step="1" value="0"
+                       class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-slate-900"
+                       oninput="triggerSimulation()">
+                <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                    <span>-5% (Deflation)</span>
+                    <span>+15% (Nominal)</span>
+                    <span>+35% (Supply Shock)</span>
+                </div>
+            </div>
+
+            <!-- Slider 4: Workforce Shift Speed (1.0, 1.5, 2.0) -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-800">
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="zap" class="w-4 h-4 text-slate-500"></i>
+                        <span>Workforce Shift Speed</span>
+                    </span>
+                    <span id="badge-shift" class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[11px]">
+                        1.0x Normal
+                    </span>
+                </div>
+                <input type="range" id="slider-shift" min="1.0" max="2.0" step="0.5" value="1.0"
+                       class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-slate-900"
+                       oninput="triggerSimulation()">
+                <div class="flex justify-between text-[10px] text-slate-500 font-medium">
+                    <span>1.0x (Single Shift)</span>
+                    <span>1.5x (Extended)</span>
+                    <span>2.0x (Double Shift)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Live Simulation Output -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Simulated Impact Analysis</h2>
+                    <p class="text-xs text-slate-500">Live dynamic modeling generated via server-side recalculation.</p>
+                </div>
+                <div class="flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live Simulation
+                </div>
+            </div>
+
+            <!-- 1. Timeline Comparison Section -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Timeline Trajectory</span>
+                    <span id="sim-delay-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        0 Net Delay Days
+                    </span>
+                </div>
+
+                <div class="space-y-3 pt-1">
+                    <!-- Baseline Bar -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-600 font-medium">Original Contract Deadline:</span>
+                            <span class="font-bold text-slate-900" id="sim-base-deadline">{{ selected_project.target_deadline|date:"M d, Y" }}</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                            <div class="bg-slate-700 h-2.5 rounded-full w-full"></div>
+                        </div>
+                    </div>
+
+                    <!-- Simulated Bar -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-600 font-medium">Projected Simulated Finish:</span>
+                            <span class="font-bold text-slate-900" id="sim-target-deadline">{{ selected_project.target_deadline|date:"M d, Y" }}</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                            <div id="sim-deadline-bar" class="bg-slate-900 h-2.5 rounded-full transition-all duration-300 w-full"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Budget & Cost Overrun Delta Section -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Original Sanctioned Outlay -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Sanctioned Outlay</span>
+                    <div class="text-xl font-extrabold text-slate-900 mt-1" id="sim-sanctioned-budget">
+                        ₹{{ selected_project.sanctioned_budget_cr }} Cr
+                    </div>
+                    <span class="text-[11px] text-slate-500 mt-0.5 block">Approved budget baseline</span>
+                </div>
+
+                <!-- Revised Projected Cost -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Revised Projected Cost</span>
+                    <div class="text-xl font-extrabold text-slate-900 mt-1 flex items-baseline gap-2">
+                        <span id="sim-revised-budget">₹{{ selected_project.sanctioned_budget_cr }} Cr</span>
+                        <span id="sim-cost-overrun" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-mono">
+                            +₹0.00 Cr
+                        </span>
+                    </div>
+                    <span class="text-[11px] text-slate-500 mt-0.5 block" id="sim-penalty-breakdown">
+                        Includes materials, shifts & penalties
+                    </span>
+                </div>
+            </div>
+
+            <!-- 3. Smart Recommendation Callout Box -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2" id="sim-recommendation-box">
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    <i data-lucide="lightbulb" class="w-4 h-4 text-slate-700"></i>
+                    <span>Smart Mitigation Recommendation</span>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed" id="sim-recommendation-text">
+                    Project parameters remain nominal. Maintain baseline milestone velocity.
+                </p>
+            </div>
+        </div>
+
+    </div>
+    {% else %}
+    <div class="bg-white border border-slate-200 rounded-xl p-12 text-center shadow-sm">
+        <i data-lucide="alert-circle" class="w-8 h-8 text-slate-400 mx-auto mb-2"></i>
+        <p class="text-sm font-semibold text-slate-800">No projects available for simulation.</p>
+        <p class="text-xs text-slate-500 mt-1">Please create a project using the Quick Entry tab first.</p>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if selected_project %}
+<script>
+    const projectId = {{ selected_project.id }};
+    let debounceTimer = null;
+
+    function resetSliders() {
+        document.getElementById('slider-weather').value = 0;
+        document.getElementById('slider-land').value = 0;
+        document.getElementById('slider-inflation').value = 0;
+        document.getElementById('slider-shift').value = 1.0;
+        triggerSimulation();
+    }
+
+    function triggerSimulation() {
+        // Update badges
+        const weather = document.getElementById('slider-weather').value;
+        const land = document.getElementById('slider-land').value;
+        const inflation = document.getElementById('slider-inflation').value;
+        const shift = document.getElementById('slider-shift').value;
+
+        document.getElementById('badge-weather').innerText = `${weather} days`;
+        document.getElementById('badge-land').innerText = `${parseFloat(land).toFixed(1)} mos`;
+        document.getElementById('badge-inflation').innerText = `${inflation > 0 ? '+' : ''}${inflation}%`;
+
+        let shiftLabel = '1.0x Normal';
+        if (shift === '1.5') shiftLabel = '1.5x Extended';
+        if (shift === '2' || shift === '2.0') shiftLabel = '2.0x Double';
+        document.getElementById('badge-shift').innerText = shiftLabel;
+
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(fetchSimulationData, 120);
+    }
+
+    async function fetchSimulationData() {
+        const weather = document.getElementById('slider-weather').value;
+        const land = document.getElementById('slider-land').value;
+        const inflation = document.getElementById('slider-inflation').value;
+        const shift = document.getElementById('slider-shift').value;
+
+        try {
+            const url = `/api/simulate/${projectId}/?weather_days=${weather}&land_months=${land}&material_inflation=${inflation}&shift_multiplier=${shift}`;
+            const response = await fetch(url);
+            const data = await response.json();
+
+            if (data.success) {
+                // Format dates
+                const simDate = new Date(data.simulated_completion_date);
+                const options = { year: 'numeric', month: 'short', day: 'numeric' };
+                document.getElementById('sim-target-deadline').innerText = simDate.toLocaleDateString('en-US', options);
+
+                // Delay badge
+                const delayBadge = document.getElementById('sim-delay-badge');
+                if (data.net_delay_days > 0) {
+                    delayBadge.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+                    delayBadge.innerText = `+${data.net_delay_days} Net Delay Days`;
+                } else {
+                    delayBadge.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+                    delayBadge.innerText = '0 Net Delay Days';
+                }
+
+                // Cost Overrun
+                document.getElementById('sim-revised-budget').innerText = `₹${data.revised_budget_cr} Cr`;
+                const overrunBadge = document.getElementById('sim-cost-overrun');
+                if (data.cost_overrun_cr > 0) {
+                    overrunBadge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-mono';
+                    overrunBadge.innerText = `+₹${data.cost_overrun_cr} Cr`;
+                } else {
+                    overrunBadge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-mono';
+                    overrunBadge.innerText = '₹0.00 Cr';
+                }
+
+                // Breakdown note
+                document.getElementById('sim-penalty-breakdown').innerText =
+                    `Overrun: ₹${data.cost_overrun_cr} Cr (Penalty accrued: ₹${data.penalty_cost_cr} Cr)`;
+
+                // Recommendation
+                document.getElementById('sim-recommendation-text').innerText = data.recommendation;
+
+                // Adjust simulated deadline bar visual width
+                const bar = document.getElementById('sim-deadline-bar');
+                if (data.net_delay_days > 0) {
+                    bar.className = 'bg-amber-600 h-2.5 rounded-full transition-all duration-300';
+                } else {
+                    bar.className = 'bg-slate-900 h-2.5 rounded-full transition-all duration-300';
+                }
+            }
+        } catch (err) {
+            console.error('Error in simulation:', err);
+        }
+    }
+
+    // Run on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        triggerSimulation();
+    });
+</script>
+{% endif %}
+{% endblock %}
